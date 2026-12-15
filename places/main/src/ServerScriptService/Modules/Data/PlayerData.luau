@@ -1,0 +1,45 @@
+--!strict
+
+const EggTypes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
+const KittenTypes = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
+)
+
+-- Maps are keyed by strings, never by numbers, because a DataStore saves a
+-- table with gaps in its numeric keys wrongly.
+export type PlayerData = {
+	Coins: number,
+	HouseCount: number,
+	-- Cat house number as a string, "1" to HouseCount.
+	Houses: { [string]: EggTypes.PlacedEgg? },
+	Eggs: { [string]: EggTypes.Egg? },
+	Kittens: { [string]: KittenTypes.Kitten? },
+	CafeSpotCount: number,
+	NextId: number,
+	-- Unix seconds when the player last left, or 0 before their first visit.
+	LastOnline: number,
+	HasStarted: boolean,
+	TutorialStep: number,
+}
+
+local Module = {}
+
+Module.STARTING_COINS = 250
+
+function Module.new(): PlayerData
+	return {
+		Coins = Module.STARTING_COINS,
+		HouseCount = 1,
+		Houses = {},
+		Eggs = {},
+		Kittens = {},
+		CafeSpotCount = 3,
+		NextId = 1,
+		LastOnline = 0,
+		HasStarted = false,
+		TutorialStep = 0,
+	}
+end
+
+return Module

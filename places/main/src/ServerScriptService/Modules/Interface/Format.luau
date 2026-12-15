@@ -1,0 +1,39 @@
+--!strict
+
+local Module = {}
+
+-- Whole numbers with thousands separators, and K or M past six digits.
+function Module.number(value: number): string
+	const whole = math.floor(value)
+	if whole >= 10_000_000 then
+		return string.format("%.1fM", whole / 1_000_000)
+	elseif whole >= 1_000_000 then
+		return string.format("%.2fM", whole / 1_000_000)
+	end
+	const digits = tostring(math.abs(whole))
+	const grouped = string.reverse((string.gsub(string.reverse(digits), "(%d%d%d)", "%1,")))
+	const trimmed = if string.sub(grouped, 1, 1) == "," then string.sub(grouped, 2) else grouped
+	return if whole < 0 then "-" .. trimmed else trimmed
+end
+
+-- "45s", "2m", "1m 30s", "1h 5m".
+function Module.duration(seconds: number): string
+	const whole = math.max(math.ceil(seconds), 0)
+	if whole < 60 then
+		return `{whole}s`
+	end
+	const minutes = whole // 60
+	const rest = whole % 60
+	if minutes < 60 then
+		return if rest == 0 then `{minutes}m` else `{minutes}m {rest}s`
+	end
+	return `{minutes // 60}h {minutes % 60}m`
+end
+
+-- "1:05", for countdowns.
+function Module.clock(seconds: number): string
+	const whole = math.max(math.ceil(seconds), 0)
+	return string.format("%d:%02d", whole // 60, whole % 60)
+end
+
+return Module

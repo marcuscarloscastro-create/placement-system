@@ -14,23 +14,9 @@
         ]
       }
     },
-    "Color": { "Color3uint8": [91, 91, 91] },
-    "Material": { "Enum": 256 },
+    "Color": { "Color3uint8": [106, 176, 84] },
+    "Material": { "Enum": 1280 },
     "TopSurface": { "Enum": 0 },
     "BottomSurface": { "Enum": 0 }
-  },
-  "children": [
-    {
-      "name": "Texture",
-      "className": "Texture",
-      "properties": {
-        "Texture": "rbxassetid://6372755229",
-        "Face": { "Enum": 1 },
-        "Color3": { "Color3": [0, 0, 0] },
-        "Transparency": 0.8,
-        "StudsPerTileU": 8,
-        "StudsPerTileV": 8
-      }
-    }
-  ]
+  }
 }
