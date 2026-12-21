@@ -26,7 +26,7 @@ folder name instead):
 ```
 rojo build places/main/default.project.json -o game.rbxl
 rojo sourcemap places/main/default.project.json -o sourcemap.json --absolute
-luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions:@roblox=globalTypes.None.d.luau --ignore="**/roblox_packages/**" places/main/src
+luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions:@roblox=globalTypes.None.d.luau --ignore="**/roblox_packages/**" --ignore="**/roblox_server_packages/**" places/main/src
 selene places tools
 stylua --check places tools
 ```
@@ -87,5 +87,10 @@ the staging experience**, and publishing a GitHub release publishes them to prod
 - `Workspace` sets `$ignoreUnknownInstances`, so Rojo syncs `src/Workspace` but leaves anything
   else in the place's Workspace alone. Things built in Studio stay out of Git until they're saved
   as files.
+- pesde installs server-only Wally packages (ProfileStore) into `roblox_server_packages/`, which
+  each place's project mounts at `ServerScriptService.ServerPackages`. Their own code fails strict
+  type checking, so `luau-lsp analyze` ignores that folder.
+- Vide comes from Wally, not pesde's registry, so VideCharm and the game share one copy. Keep the
+  two pinned to versions that resolve to the same Vide.
 - Each place's `src/ServerScriptService/Tests/Packages/default.project.json` mounts
   `test_packages/roblox_packages` at `Tests.Packages`. Keep it in place.

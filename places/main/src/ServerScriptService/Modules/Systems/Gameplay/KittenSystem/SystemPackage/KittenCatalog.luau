@@ -1,0 +1,126 @@
+--!strict
+
+const KittenTypes = require("./KittenTypes")
+
+type Breed = KittenTypes.Breed
+type Rarity = KittenTypes.Rarity
+type RarityInfo = KittenTypes.RarityInfo
+
+const RARITY_INFO: { [Rarity]: RarityInfo } = {
+	Common = {
+		DisplayName = "Common",
+		Cuteness = 1,
+		WorkSpeed = 1,
+		Color = Color3.fromRGB(196, 196, 196),
+	},
+	Uncommon = {
+		DisplayName = "Uncommon",
+		Cuteness = 2,
+		WorkSpeed = 1.15,
+		Color = Color3.fromRGB(110, 220, 120),
+	},
+	Rare = {
+		DisplayName = "Rare",
+		Cuteness = 4,
+		WorkSpeed = 1.3,
+		Color = Color3.fromRGB(90, 170, 255),
+	},
+	Epic = {
+		DisplayName = "Epic",
+		Cuteness = 8,
+		WorkSpeed = 1.5,
+		Color = Color3.fromRGB(185, 110, 255),
+	},
+	Legendary = {
+		DisplayName = "Legendary",
+		Cuteness = 16,
+		WorkSpeed = 1.75,
+		Color = Color3.fromRGB(255, 200, 60),
+	},
+	UltraLegendary = {
+		DisplayName = "Ultra Legendary",
+		Cuteness = 32,
+		WorkSpeed = 2,
+		Color = Color3.fromRGB(255, 120, 200),
+	},
+}
+
+local Module = {}
+
+-- Lowest to highest: eggs and odds step through rarities in this order.
+Module.Rarities = {
+	"Common",
+	"Uncommon",
+	"Rare",
+	"Epic",
+	"Legendary",
+	"UltraLegendary",
+} :: { Rarity }
+
+Module.Breeds = {
+	{ Id = "DomesticLonghair", DisplayName = "Domestic Longhair", Rarity = "Common" },
+	{ Id = "AmericanShorthair", DisplayName = "American Shorthair", Rarity = "Common" },
+	{ Id = "ExoticShorthair", DisplayName = "Exotic Shorthair", Rarity = "Common" },
+	{ Id = "Persian", DisplayName = "Persian", Rarity = "Uncommon" },
+	{ Id = "ScottishFold", DisplayName = "Scottish Fold", Rarity = "Uncommon" },
+	{ Id = "Munchkin", DisplayName = "Munchkin", Rarity = "Uncommon" },
+	{ Id = "Siamese", DisplayName = "Siamese", Rarity = "Rare" },
+	{ Id = "Ragdoll", DisplayName = "Ragdoll", Rarity = "Rare" },
+	{ Id = "Birman", DisplayName = "Birman", Rarity = "Rare" },
+	{ Id = "MaineCoon", DisplayName = "Maine Coon", Rarity = "Epic" },
+	{ Id = "NorwegianForest", DisplayName = "Norwegian Forest Cat", Rarity = "Epic" },
+	{ Id = "Siberian", DisplayName = "Siberian", Rarity = "Epic" },
+	{ Id = "Pebble", DisplayName = "Pebble", Rarity = "Legendary" },
+	{ Id = "Pumpkin", DisplayName = "Pumpkin", Rarity = "Legendary" },
+	{ Id = "Stardust", DisplayName = "Stardust", Rarity = "Legendary" },
+	{ Id = "Biscuit", DisplayName = "Biscuit", Rarity = "Legendary" },
+	{ Id = "AuroraAngora", DisplayName = "Aurora Angora", Rarity = "UltraLegendary" },
+	{
+		Id = "CelestialRagamuffin",
+		DisplayName = "Celestial Ragamuffin",
+		Rarity = "UltraLegendary",
+	},
+} :: { Breed }
+
+const breedsById: { [string]: Breed? } = {}
+const breedsByRarity: { [Rarity]: { Breed }? } = {}
+for _, breed in Module.Breeds do
+	breedsById[breed.Id] = breed
+	const list = breedsByRarity[breed.Rarity] or {}
+	table.insert(list, breed)
+	breedsByRarity[breed.Rarity] = list
+end
+
+function Module.getRarityInfo(rarity: Rarity): RarityInfo
+	return RARITY_INFO[rarity]
+end
+
+function Module.getBreed(breedId: string): Breed?
+	return breedsById[breedId]
+end
+
+function Module.getBreedsOfRarity(rarity: Rarity): { Breed }
+	return breedsByRarity[rarity] or {}
+end
+
+--[[
+	The cuteness a kitten of this breed adds to a cafe. An unknown breed (one
+	renamed or removed since a save was written) counts as 0.
+]]
+function Module.getCuteness(breedId: string): number
+	const breed = breedsById[breedId]
+	if not breed then
+		return 0
+	end
+	return RARITY_INFO[breed.Rarity].Cuteness
+end
+
+function Module.getWorkSpeed(breedId: string): number
+	const breed = breedsById[breedId]
+	if not breed then
+		return 1
+	end
+	return RARITY_INFO[breed.Rarity].WorkSpeed
+end
+
+return Module

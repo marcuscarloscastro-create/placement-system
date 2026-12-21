@@ -1,0 +1,662 @@
+--!strict
+
+const CollectionService = game:GetService("CollectionService")
+const ContextActionService = game:GetService("ContextActionService")
+const GuiService = game:GetService("GuiService")
+const Players = game:GetService("Players")
+const RunService = game:GetService("RunService")
+const UserInputService = game:GetService("UserInputService")
+
+const Charm = require("@game/ReplicatedStorage/Packages/Charm")
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+const VideCharm = require("@game/ReplicatedStorage/Packages/VideCharm")
+
+const BackpackPanel =
+	require("@game/ServerScriptService/Modules/Interface/Components/BackpackPanel")
+const Button = require("@game/ServerScriptService/Modules/Interface/Components/Button")
+const CoinCounter = require("@game/ServerScriptService/Modules/Interface/Components/CoinCounter")
+const EggShopPanel = require("@game/ServerScriptService/Modules/Interface/Components/EggShopPanel")
+const HatchReveal = require("@game/ServerScriptService/Modules/Interface/Components/HatchReveal")
+const Hotbar = require("@game/ServerScriptService/Modules/Interface/Components/Hotbar")
+const ItemActionBar =
+	require("@game/ServerScriptService/Modules/Interface/Components/ItemActionBar")
+const ItemTile = require("@game/ServerScriptService/Modules/Interface/Components/ItemTile")
+const OfflinePayPopup =
+	require("@game/ServerScriptService/Modules/Interface/Components/OfflinePayPopup")
+const Screen = require("@game/ServerScriptService/Modules/Interface/Screen")
+const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
+
+const CafeClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeClientService"
+)
+const CafeNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeNetwork"
+)
+const CafeRules =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeRules")
+const CurrencyNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CurrencySystem/SystemPackage/CurrencyNetwork"
+)
+const DataClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataClientService"
+)
+const EggCatalog =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggCatalog")
+const EggNetwork =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggNetwork")
+const EggTypes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
+const HudClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/HudSystem/SystemPackage/HudClientService"
+)
+const KittenCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
+)
+const KittenTypes = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
+)
+const PlayerData = require("@game/ServerScriptService/Modules/Data/PlayerData")
+const PlotClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotClientService"
+)
+
+const cleanup = Vide.cleanup
+const create = Vide.create
+const derive = Vide.derive
+const indexes = Vide.indexes
+const mount = Vide.mount
+const show = Vide.show
+const source = Vide.source
+const switch = Vide.switch
+
+const SHOP_TAG = "EggShop"
+const WHEEL_ACTION = "HotbarScroll"
+const SLOT_KEYS = {
+	Enum.KeyCode.One,
+	Enum.KeyCode.Two,
+	Enum.KeyCode.Three,
+	Enum.KeyCode.Four,
+	Enum.KeyCode.Five,
+	Enum.KeyCode.Six,
+	Enum.KeyCode.Seven,
+	Enum.KeyCode.Eight,
+	Enum.KeyCode.Nine,
+}
+
+type PlayerData = PlayerData.PlayerData
+type Rarity = KittenTypes.Rarity
+type TileItem = ItemTile.TileItem
+type OfflinePay = { Coins: number, SecondsAway: number }
+-- The picked item: exactly one of the two is set.
+type Selected = { Egg: EggTypes.Egg?, Kitten: KittenTypes.Kitten? }
+
+local Module = {}
+
+const getReveal, setReveal = Charm.signal(nil :: HatchReveal.Reveal?)
+const getOfflinePay, setOfflinePay = Charm.signal(nil :: OfflinePay?)
+-- The kitten the open reveal is for, selected once the player closes it.
+local revealedKittenId: string? = nil
+
+local function rarityRank(rarity: Rarity): number
+	return table.find(KittenCatalog.Rarities, rarity) or 0
+end
+
+local function buildItems(data: PlayerData?): { TileItem }
+	if not data then
+		return {}
+	end
+	const eggs = {}
+	for id, egg in data.Eggs do
+		if egg then
+			table.insert(eggs, { Id = id, Rarity = egg.Tier })
+		end
+	end
+	table.sort(eggs, function(a, b)
+		const rankA, rankB = rarityRank(a.Rarity), rarityRank(b.Rarity)
+		return if rankA ~= rankB then rankA > rankB else a.Id < b.Id
+	end)
+
+	const kittens = {}
+	for id, kitten in data.Kittens do
+		const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+		if kitten and breed then
+			table.insert(kittens, {
+				Id = id,
+				Name = breed.DisplayName,
+				BreedId = breed.Id,
+				Rarity = breed.Rarity,
+				IsWorking = kitten.Job == "Working",
+			})
+		end
+	end
+	table.sort(kittens, function(a, b)
+		if a.IsWorking ~= b.IsWorking then
+			return a.IsWorking
+		end
+		const rankA, rankB = rarityRank(a.Rarity), rarityRank(b.Rarity)
+		return if rankA ~= rankB then rankA > rankB else a.Id < b.Id
+	end)
+
+	const items: { TileItem } = {}
+	for _, egg in eggs do
+		const info = KittenCatalog.getRarityInfo(egg.Rarity)
+		table.insert(items, {
+			Id = egg.Id,
+			Kind = "Egg",
+			Name = info.DisplayName,
+			Color = info.Color,
+			Model = EggTypes.Eggs:FindFirstChild(egg.Rarity) :: Model?,
+		})
+	end
+	for _, kitten in kittens do
+		table.insert(items, {
+			Id = kitten.Id,
+			Kind = "Kitten",
+			Name = kitten.Name,
+			Color = KittenCatalog.getRarityInfo(kitten.Rarity).Color,
+			Model = KittenTypes.Models:FindFirstChild(kitten.BreedId) :: Model?,
+			Badge = if kitten.IsWorking then "Working" else nil,
+		})
+	end
+	return items
+end
+
+const getItems = Charm.computed(function()
+	return buildItems(DataClientService.getMyData())
+end)
+
+local function countWorking(data: PlayerData): number
+	local count = 0
+	for _, kitten in data.Kittens do
+		if kitten and kitten.Job == "Working" then
+			count += 1
+		end
+	end
+	return count
+end
+
+local function getIncomePerSecond(data: PlayerData?): number
+	if not data then
+		return 0
+	end
+	const cuteness = {}
+	for _, kitten in data.Kittens do
+		if kitten and kitten.Job == "Working" then
+			table.insert(cuteness, KittenCatalog.getCuteness(kitten.BreedId))
+		end
+	end
+	return CafeRules.getIncomePerSecond(cuteness)
+end
+
+const SHOP_EGGS: { EggShopPanel.EggCard } = {}
+for index = 1, #KittenCatalog.Rarities do
+	const tier: Rarity = KittenCatalog.Rarities[index]
+	const egg = EggCatalog.getEgg(tier)
+	const odds = {}
+	for _, entry in egg.Odds do
+		table.insert(
+			odds,
+			`{math.round(entry.Chance * 100)}% {KittenCatalog.getRarityInfo(entry.Rarity).DisplayName}`
+		)
+	end
+	table.insert(SHOP_EGGS, {
+		Tier = tier :: string,
+		Name = egg.DisplayName,
+		Price = egg.Price,
+		HatchSeconds = egg.HatchSeconds,
+		Color = KittenCatalog.getRarityInfo(tier).Color,
+		Odds = table.concat(odds, ", "),
+	})
+end
+
+-- Looked up when the shop opens: right after joining, the egg models may
+-- still be arriving.
+local function withModels(cards: { EggShopPanel.EggCard }): { EggShopPanel.EggCard }
+	const withModel = {}
+	for _, card in cards do
+		const copy = table.clone(card)
+		copy.Model = EggTypes.Eggs:FindFirstChild(card.Tier) :: Model?
+		table.insert(withModel, copy)
+	end
+	return withModel
+end
+
+local function invoke(remote: RemoteFunction, ...: any)
+	const arguments = table.pack(...)
+	task.spawn(function()
+		-- A refused or failed request changes nothing; the next data update
+		-- shows the true state.
+		pcall(function()
+			remote:InvokeServer(table.unpack(arguments, 1, arguments.n))
+		end)
+	end)
+end
+
+local function selectSlot(index: number)
+	const item = getItems()[index]
+	if item then
+		HudClientService:SelectItem(item.Id)
+	end
+end
+
+local function cycleSlot(step: number)
+	const items = getItems()
+	const count = math.min(#items, Hotbar.SLOT_COUNT)
+	if count == 0 then
+		return
+	end
+	local current = 0
+	for index = 1, count do
+		if items[index].Id == HudClientService.getSelectedItemId() then
+			current = index
+		end
+	end
+	selectSlot((current - 1 + step) % count + 1)
+end
+
+-- One-line guidance for where the player is in the first loop.
+local function getHint(data: PlayerData?, cafe: any, now: number): string?
+	if not data then
+		return nil
+	end
+	if cafe then
+		for _, house in cafe.Houses do
+			if house and house.Need then
+				return "Your egg needs some love! Visit your cat house."
+			elseif house and house.HatchAt <= now then
+				return "Your egg is ready to hatch!"
+			end
+		end
+	end
+	local hasEggInBag = false
+	for _, egg in data.Eggs do
+		if egg then
+			hasEggInBag = true
+		end
+	end
+	local placedCount = 0
+	for _, placed in data.Houses do
+		if placed then
+			placedCount += 1
+		end
+	end
+	if hasEggInBag and placedCount < data.HouseCount then
+		return "Pick your egg in the hotbar, then place it in a cat house."
+	end
+	if next(data.Kittens) == nil then
+		return if placedCount > 0 then "Your egg is warming up. A kitten is on the way!" else nil
+	end
+	if placedCount == 0 and not hasEggInBag then
+		return "Buy another egg at the Egg Shop!"
+	end
+	return nil
+end
+
+local function railButton(text: string, order: number, onActivate: () -> ()): TextButton
+	return Button({
+		Name = text,
+		Text = text,
+		Size = UDim2.fromOffset(110, Theme.PrimaryTarget),
+		LayoutOrder = order,
+		OnActivate = onActivate,
+	})
+end
+
+local function app(): ScreenGui
+	const data = VideCharm.useSignalState(DataClientService.getMyData)
+	const items = VideCharm.useSignalState(getItems)
+	const selectedId = VideCharm.useSignalState(HudClientService.getSelectedItemId)
+	const openPanel = VideCharm.useSignalState(HudClientService.getOpenPanel)
+	const reveal = VideCharm.useSignalState(getReveal)
+	const offlinePay = VideCharm.useSignalState(getOfflinePay)
+	const myCafe = VideCharm.useSignalState(function()
+		const plotNumber = PlotClientService:GetMyPlotNumber()
+		return if plotNumber then CafeClientService.getCafe(plotNumber) else nil
+	end)
+
+	const now = source(workspace:GetServerTimeNow())
+	cleanup(RunService.Heartbeat:Connect(function()
+		const time = workspace:GetServerTimeNow()
+		-- Hints only change on whole seconds.
+		if math.floor(time) ~= math.floor(now()) then
+			now(time)
+		end
+	end))
+
+	const selected = derive(function(): Selected?
+		const id = selectedId()
+		const current = data()
+		if not id or not current then
+			return nil
+		end
+		const egg = current.Eggs[id]
+		if egg then
+			return { Egg = egg }
+		end
+		const kitten = current.Kittens[id]
+		if kitten then
+			return { Kitten = kitten }
+		end
+		return nil
+	end)
+
+	const hint = derive(function()
+		return getHint(data(), myCafe(), now())
+	end)
+
+	return create("ScreenGui")({
+		Name = "Hud",
+		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+
+		create("UIScale")({ Scale = Screen.uiScale }),
+
+		CoinCounter({
+			Coins = function()
+				const current = data()
+				return if current then current.Coins else 0
+			end,
+			IncomePerSecond = function()
+				return getIncomePerSecond(data())
+			end,
+			Position = UDim2.new(0.5, 0, 0, 8),
+			AnchorPoint = Vector2.new(0.5, 0),
+		}),
+
+		create("TextLabel")({
+			Name = "Hint",
+			Size = UDim2.fromOffset(560, 36),
+			Position = UDim2.new(0.5, 0, 0, 72),
+			AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundColor3 = Theme.Paper,
+			BackgroundTransparency = 0.15,
+			FontFace = Theme.Font,
+			TextSize = 20,
+			TextColor3 = Theme.Ink,
+			Text = function()
+				return hint() or ""
+			end,
+			Visible = function()
+				return hint() ~= nil
+			end,
+
+			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		}),
+
+		create("Frame")({
+			Name = "Rail",
+			Size = UDim2.fromOffset(110, 2 * Theme.PrimaryTarget + 10),
+			Position = UDim2.new(1, -12, 0.45, 0),
+			AnchorPoint = Vector2.new(1, 0.5),
+			BackgroundTransparency = 1,
+
+			create("UIListLayout")({ Padding = UDim.new(0, 10) }),
+			railButton("Shop", 1, function()
+				HudClientService:TogglePanel("Shop")
+			end),
+			railButton("Bag", 2, function()
+				HudClientService:TogglePanel("Backpack")
+			end),
+		}),
+
+		ItemActionBar({
+			Title = function()
+				const current = selected()
+				if not current then
+					return nil
+				end
+				if current.Egg then
+					return EggCatalog.getEgg(current.Egg.Tier).DisplayName
+				end
+				const kitten = current.Kitten :: any
+				const breed = KittenCatalog.getBreed(kitten.BreedId)
+				if not breed then
+					return nil
+				end
+				return `{breed.DisplayName} ({KittenCatalog.getRarityInfo(breed.Rarity).DisplayName})`
+			end,
+			Hint = function()
+				const current = selected()
+				if not current then
+					return nil
+				end
+				if current.Egg then
+					return if Screen.isTouch()
+						then "Walk to an empty cat house and tap Place egg."
+						else "Walk to an empty cat house and press E."
+				end
+				return if (current.Kitten :: any).Job == "Working"
+					then "Working in your cafe."
+					else "Resting at home."
+			end,
+			ActionText = function()
+				const current = selected()
+				if not current or not current.Kitten then
+					return nil
+				end
+				return if current.Kitten.Job == "Working" then "Rest" else "Put to work"
+			end,
+			DisabledReason = function()
+				const current = selected()
+				const owner = data()
+				if not current or not current.Kitten or not owner then
+					return nil
+				end
+				if current.Kitten.Job == "Working" then
+					return nil
+				end
+				const working = countWorking(owner)
+				return if working >= owner.CafeSpotCount
+					then `Cafe is full ({working}/{owner.CafeSpotCount})`
+					else nil
+			end,
+			OnAction = function()
+				const current = selected()
+				const kitten = current and current.Kitten
+				if not kitten then
+					return
+				end
+				if kitten.Job == "Working" then
+					invoke(CafeNetwork.UnassignKitten, kitten.Id)
+				else
+					invoke(CafeNetwork.AssignKitten, kitten.Id)
+				end
+			end,
+			Position = function()
+				const slot = if Screen.isTouchLayout() then 50 else 60
+				return UDim2.new(0.5, 0, 1, -(slot + 12) - 20)
+			end,
+			AnchorPoint = Vector2.new(0.5, 1),
+		}),
+
+		Hotbar.component({
+			Items = items,
+			SelectedId = selectedId,
+			OnSelect = function(itemId)
+				HudClientService:SelectItem(itemId)
+			end,
+			ShowKeys = function()
+				return not Screen.isTouch()
+			end,
+			SlotSize = function()
+				return if Screen.isTouchLayout() then 50 else 60
+			end,
+			Position = UDim2.new(0.5, 0, 1, -10),
+			AnchorPoint = Vector2.new(0.5, 1),
+		}),
+
+		switch(openPanel)({
+			Shop = function()
+				return EggShopPanel({
+					Eggs = withModels(SHOP_EGGS),
+					Coins = function()
+						const current = data()
+						return if current then current.Coins else 0
+					end,
+					IsBagFull = function()
+						const current = data()
+						if not current then
+							return true
+						end
+						local count = 0
+						for _, egg in current.Eggs do
+							if egg then
+								count += 1
+							end
+						end
+						return count >= EggCatalog.MAX_EGGS
+					end,
+					OnBuy = function(tier)
+						invoke(EggNetwork.BuyEgg, tier)
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
+			Backpack = function()
+				return BackpackPanel({
+					Items = items,
+					SelectedId = selectedId,
+					OnSelect = function(itemId)
+						HudClientService:SelectItem(itemId)
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
+		}),
+
+		show(offlinePay, function(pay)
+			const current = pay() :: OfflinePay
+			return OfflinePayPopup({
+				Coins = current.Coins,
+				SecondsAway = current.SecondsAway,
+				OnClose = function()
+					setOfflinePay(nil)
+				end,
+			})
+		end),
+
+		-- Keyed by the reveal itself, so a second hatch starts a fresh reveal.
+		indexes(function(): { [HatchReveal.Reveal]: boolean }
+			const current = reveal()
+			return if current then { [current] = true } else {}
+		end, function(_, current)
+			return HatchReveal({
+				Reveal = current,
+				ReducedMotion = GuiService.ReducedMotionEnabled,
+				OnClose = function()
+					setReveal(nil)
+					if revealedKittenId then
+						HudClientService:SelectItem(revealedKittenId)
+					end
+				end,
+			})
+		end),
+	})
+end
+
+local function onInputBegan(input: InputObject, isProcessed: boolean)
+	if input.KeyCode == Enum.KeyCode.ButtonB and HudClientService.getOpenPanel() then
+		HudClientService:OpenPanel(nil)
+		return
+	end
+	if isProcessed then
+		return
+	end
+	const slot = table.find(SLOT_KEYS, input.KeyCode)
+	if slot then
+		selectSlot(slot)
+	elseif input.KeyCode == Enum.KeyCode.B then
+		HudClientService:TogglePanel("Backpack")
+	elseif input.KeyCode == Enum.KeyCode.ButtonL1 then
+		cycleSlot(-1)
+	elseif input.KeyCode == Enum.KeyCode.ButtonR1 then
+		cycleSlot(1)
+	end
+end
+
+local function onWheel(_action: string, state: Enum.UserInputState, input: InputObject)
+	if state ~= Enum.UserInputState.Change then
+		return Enum.ContextActionResult.Pass
+	end
+	cycleSlot(if input.Position.Z > 0 then -1 else 1)
+	-- Sunk, so the wheel picks a slot instead of zooming the camera.
+	return Enum.ContextActionResult.Sink
+end
+
+local function addShopPrompt(instance: Instance)
+	if not instance:IsA("BasePart") then
+		return
+	end
+	const prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Browse eggs"
+	prompt.ObjectText = "Egg Shop"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Triggered:Connect(function()
+		HudClientService:OpenPanel("Shop")
+	end)
+	prompt.Parent = instance
+end
+
+function Module:Init()
+	if not RunService:IsRunning() then
+		return
+	end
+	EggNetwork.EggHatched.OnClientEvent:Connect(function(_houseNumber, breedId, kittenId)
+		const breed = KittenCatalog.getBreed(breedId)
+		if not breed then
+			return
+		end
+		const info = KittenCatalog.getRarityInfo(breed.Rarity)
+		revealedKittenId = kittenId
+		setReveal({
+			BreedName = breed.DisplayName,
+			RarityName = info.DisplayName,
+			Tier = rarityRank(breed.Rarity),
+			Color = info.Color,
+		})
+	end)
+	CurrencyNetwork.OfflinePay.OnClientEvent:Connect(function(coins, secondsAway)
+		setOfflinePay({ Coins = coins, SecondsAway = secondsAway })
+	end)
+end
+
+function Module:Start()
+	if not RunService:IsRunning() then
+		return
+	end
+	UserInputService.InputBegan:Connect(onInputBegan)
+	-- Bound only while no panel is open, so panels' lists still scroll.
+	Charm.effect(function()
+		if HudClientService.getOpenPanel() then
+			ContextActionService:UnbindAction(WHEEL_ACTION)
+		else
+			ContextActionService:BindActionAtPriority(
+				WHEEL_ACTION,
+				onWheel,
+				false,
+				Enum.ContextActionPriority.High.Value,
+				Enum.UserInputType.MouseWheel
+			)
+		end
+	end)
+
+	for _, instance in CollectionService:GetTagged(SHOP_TAG) do
+		addShopPrompt(instance)
+	end
+	CollectionService:GetInstanceAddedSignal(SHOP_TAG):Connect(addShopPrompt)
+
+	Vide.strict = RunService:IsStudio()
+	task.spawn(function()
+		const playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+		mount(app, playerGui)
+	end)
+end
+
+return Module

@@ -1,0 +1,227 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kitten Cafe Plan</title><script src="kit/kit.js" defer></script>
+<rk-header tag="Plan · Kitten Cafe · Whole game" title="Kitten Cafe" sub="An Adopt Me-style collecting game: hatch fluffy kittens from eggs in cat houses, put them to work in your cat cafe, and grow it with money from customers and tips. Built in three playable phases."></rk-header>
+<rk-stats>
+6 | kitten rarities, Common to Ultra Legendary |
+18 | kittens at launch, including your 4 cats and the Siamese |
+17 | new systems across 6 categories |
+3 | phases, each playable before the next starts |
+</rk-stats>
+
+<h2>What we agreed</h2>
+<rk-table>
+Topic | Decision
+Cafe layout | 8 cafe plots on one shared town map. A player claims one when they join, and visiting means walking or teleporting to a plot
+Kitten models | Meshes made with Studio's model generator, one per breed, on a shared rig. You review each before it's kept
+Scope | Phased MVP. Phase 1 is the core loop, Phase 2 progression and monetization, Phase 3 social and world features
+Eggs | 6 tiered eggs. Each mostly hatches its own tier, with a chance of one tier higher
+Hatch tasks | Care needs shown on each cat house (warm, pet, play, clean). Finishing one cuts the timer
+Hotbar | 9 Minecraft-style slots for eggs and kittens (keys 1–9, scroll wheel, tap), with a backpack grid behind them
+Siamese | One of the Rare-tier breeds. A generated placeholder is used until you send its asset id
+Legendaries | Your 4 cats, made fluffy. I proposed names below for you to change
+Cafe kittens | 3 working spots to start, up to 12 with upgrades. The player picks who works
+Trading | Eggs and kittens, through a two-sided window with a confirm countdown
+Saving | ProfileStore, with session locking and trades applied to both profiles together
+Offline pay | 25% of the normal rate, capped at 2 hours, shown in a welcome-back popup
+Robux | Developer products for instant hatch, +1 house and cosmetics. A "Bigger Nursery" gamepass gives +3 houses
+Ultra fur | The player picks 2–4 colors and a speed, or starts from Rainbow, Galaxy, Sunset or Ocean
+Cosmetics | Visual only, so Robux never buys income
+Weather | Cozy weather bonus: 10% more customers during rain or snow
+Visiting | Visitors can pet kittens and leave one Heart per cafe per day, shown on the plot sign
+Server size | 8 players, one per cafe plot
+Duplicates | Merge 3 of the same kitten into a Fluffier version (extra-fluffy fur, a sparkle, +50% cuteness), in Phase 2
+Kitten jobs | A kitten does one thing at a time: working, following, or resting
+Storage | Up to 300 kittens and 50 eggs per player
+Trade rules | Eggs (not in a house) and kittens can be traded, but cosmetics and coins can't. Traders need 30 minutes of playtime, and working or following kittens must be put away first
+Platforms | Phone, tablet, PC and console at launch
+Extras | Guided first steps (Phase 1), a 7-day login reward with a Rare egg on day 7 (Phase 2), and server leaderboards for income per second and Hearts (Phase 3)
+</rk-table>
+
+<h2>Core loop</h2>
+<p>From the first second, money ticks up and customers walk in. The player buys eggs and puts them in cat houses, and the eggs hatch over time or faster with care. The hatched kittens work in the cafe, and cuter kittens bring more customers, bigger tips and faster service. That money buys better eggs, more houses and cafe upgrades.</p>
+<rk-diagram title="The loop">
+Player [user] -> Egg shop: buys egg
+Egg shop -> Cat house: places egg
+Cat house -> Kitten: hatches
+Kitten -> Cafe: works a spot
+Cafe -> Customers: attracts
+Customers -> Coins [db]: pay and tip
+Coins [db] -> Egg shop: funds
+</rk-diagram>
+
+<h3>First login</h3>
+<rk-steps>
+Spawn at your plot | the plot is claimed automatically, and a short arrow points to the cafe
+Starter Rare egg already in house 1 | it hatches in **10 seconds**, with the Rare reveal animation
+Start with 250 coins and +5 coins/s | a floating "+5" appears above the cafe every second
+3 customers arrive in the first 10 seconds | the new kitten serves the first one, and the tip shows as a big pop
+Prompt to buy the first Common egg | 250 coins is enough for a Common egg (100), which leads straight into the next hatch
+</rk-steps>
+
+<h2>Kittens and eggs</h2>
+<rk-table>
+Rarity | Hatch time | Egg price | Odds | Cuteness | Work speed | Breeds
+Common | 30 s | 100 | 85% Common, 15% Uncommon | 1 | 1.0× | American Shorthair, Domestic Longhair, Exotic Shorthair
+Uncommon | 1 min | 400 | 85% / 15% Rare | 2 | 1.15× | Persian, Scottish Fold, Munchkin
+Rare | 2 min | 1,500 | 85% / 15% Epic | 4 | 1.3× | **Siamese** (yours), Ragdoll, Birman
+Epic | 4 min | 6,000 | 88% / 12% Legendary | 8 | 1.5× | Maine Coon, Norwegian Forest Cat, Siberian
+Legendary | 7 min | 25,000 | 93% / 7% Ultra | 16 | 1.75× | Your 4 cats: Pebble, Pumpkin, Stardust, Biscuit
+Ultra Legendary | 10 min | 100,000 | 100% | 32 | 2.0× | Aurora Angora, Celestial Ragamuffin (animated fur)
+</rk-table>
+<rk-chart type="hbar" title="Hatch time by egg (minutes)" unit="min">
+Starter: 0.17
+Common: 0.5
+Uncommon: 1
+Rare: 2
+Epic: 4
+Legendary: 7
+Ultra Legendary: 10
+</rk-chart>
+<rk-cols>
+<div>
+<h3>Your legendary cats</h3>
+<ul>
+<li>**Pebble**: grey tabby with a white chin and big green eyes, wearing a black tag collar.</li>
+<li>**Pumpkin**: black cat in an orange knit sweater, with amber eyes.</li>
+<li>**Stardust**: smoky grey shorthair with a star-and-moon bow tie and a gold paw tag.</li>
+<li>**Biscuit**: brown mackerel tabby with a white belly.</li>
+</ul>
+<p>Each one is made fluffy and keeps its accessory as a signature look that only that kitten has. The model generator works from text, so I'll write each prompt from your photos.</p>
+</div>
+<div>
+<h3>Living kittens</h3>
+<ul>
+<li>**Blink**: eyelids close for 0.15 s every 3–7 s, at random.</li>
+<li>**Purr**: a "Pet" prompt on any kitten plays a soft purr, a gentle shake and a few hearts.</li>
+<li>**Meow**: each kitten meows every 45–120 s at volume 0.25, and only within 40 studs. Each client plays at most one meow every 4 s.</li>
+<li>**Idle**: breathing bob, tail sway, ear twitch, and a curled-up nap when idle for a long time.</li>
+<li>**Ultra fur**: the SurfaceAppearance color blends through the owner's 2–4 colors on the client, only while the kitten is on screen.</li>
+</ul>
+</div>
+</rk-cols>
+
+<h3>Hatching faster</h3>
+<ul>
+<li>**Care needs**: every 20 s a house may show a need bubble (warm, pet, play or clean). Holding its prompt for 1.5 s cuts **10% of the egg's total time**, up to 50% per egg.</li>
+<li>**House upgrades** (coins): Cozy Bed, Heater and Music Box each cut hatch time by 10%, for −30% at the top level.</li>
+<li>**Instant hatch** (Robux): a developer product priced by tier, from 25 R$ for Common to 199 R$ for Ultra Legendary.</li>
+</ul>
+
+<h3>Hatch animations</h3>
+<p>Each tier adds to the one before it. Reveals last 2.5–5 s and can be skipped after the first second.</p>
+<rk-table>
+Tier | Adds
+Common | Egg wobbles, cracks and pops with white sparkles. The kitten hops out with a name card
+Uncommon | A green glow and a soft chime
+Rare | Blue light rays, confetti and a small camera nudge
+Epic | The egg spins and bursts in purple, with a brief zoom-in on the kitten
+Legendary | Gold beams, a glow at the screen edge, and the kitten posing on a little pedestal
+Ultra Legendary | A rainbow shockwave, the fur cycling through colors during the reveal, and a server-wide announcement
+</rk-table>
+
+<h2>The cafe</h2>
+<p>**Income per second** = 5 base + the cuteness of every working kitten, times the cafe's Decor multiplier. **Customers** arrive faster as total cuteness and Decor grow, up to the cafe's seat count.</p>
+<rk-sequence title="Serving one customer">
+Customer [server] -> Seat [server]: sits, picks an order
+Seat -> CafeService [server]: order queued
+CafeService -> Kitten [server]: assigns the free kitten with the highest speed
+note Kitten: walks to the counter, waits for the order to be prepared (shorter for higher rarity)
+Kitten -> Customer: carries the order on its back
+Customer --> CafeService: pays the order + tip
+note CafeService: tip = order × (cuteness × 5%), so a Legendary kitten adds +80%
+CafeService -> CurrencyService [db]: add coins
+CafeService -> Clients [client]: state for the coin pop and animation
+</rk-sequence>
+<rk-table>
+Cafe upgrade (coins) | Levels | Effect
+Kitten Spots | 3 → 12 | More kittens working at once
+Seats | 2 → 12 | More customers at once
+Decor | 1 → 10 | +10% income per second and faster customer arrival per level
+Menu | 1 → 8 | Higher order value
+Cat Houses | 1 → 8 | One more house each. Robux adds up to 12
+</rk-table>
+
+<h3>Cosmetics</h3>
+<ul>
+<li>**Kitten**: hats, bows, sweaters, collars and wings, bought with coins or Robux and equipped per kitten. The Ultra fur editor lives here too.</li>
+<li>**Cafe**: wallpaper, floor, furniture sets, signs and lighting themes, applied to the whole cafe.</li>
+<li>Cosmetics are visual only, so Robux can't buy income.</li>
+</ul>
+
+<h2>The world</h2>
+<ul>
+<li>**Town**: 8 cafe plots on a ring of roads around a central plaza, with grass, trees, street lamps and the Egg Shop in the plaza. A fenced park with paths, benches and a pond sits beside it.</li>
+<li>**Visiting**: each plot has a sign with the owner's name and cafe level. A "Visit" menu teleports you to any player's plot on the server, and visitors see the live cafe. Visitors can pet the kittens and leave one **Heart** per cafe per day, and the plot sign shows the total.</li>
+<li>**Follow pet**: one kitten from your collection follows you, equipped from the hotbar. In the park it gets a leash, and it can sit on a bench with you.</li>
+<li>**Controls**: phone, tablet, PC and console. The hotbar slots are big enough for thumbs, the gamepad bumpers cycle the hotbar, and menus work with a gamepad cursor.</li>
+<li>**Sprint**: hold Shift, the sprint button on touch screens, or the left stick button on a gamepad, to go from 16 to 26 walk speed. There's no stamina.</li>
+<li>**Day and night**: a 20-minute cycle, with street lamps and cafe windows lighting up at night.</li>
+<li>**Weather**: chosen by the server every 4–8 min: Clear 50%, Cloudy 25%, Rain 15%, Snow 10%. Rain and snow are particles around the camera, puddles and a snow layer that fade in and out, and ambient sound. During rain or snow, a "Cozy weather!" banner shows and 10% more customers come in.</li>
+<li>**Music**: a lofi playlist from Roblox's licensed audio library at volume 0.2, with mute and volume controls in Settings.</li>
+</ul>
+
+<h2>How it's built</h2>
+<p>The server owns every rule: money, hatch timers, odds, trades and purchases. The client only asks, and the server checks every request. Each system follows this repo's Module Loader layout, with a SystemPackage and an Implementation folder, and its UI is written in Vide with a UI Labs story.</p>
+<rk-options>
+Server simulates, clients render [recommended] | the server tracks customer and kitten state (waypoints, timers), and each client draws the NPCs and kittens it can see
++ 8 plots × 12 kittens plus customers stays cheap: no server Humanoids and no physics
++ Visitors see the same cafe because they render the same replicated state
+- More client code: a renderer that moves models along paths and plays the animations
+Server Humanoid NPCs | every kitten and customer is a server model with a Humanoid and MoveTo
++ Simplest to write
+- Around 150+ moving Humanoids per server, which lags phones and the server
+</rk-options>
+<rk-tree title="Systems under places/main/src/ServerScriptService/Modules/Systems">
+Systems [Folder]
+  + Core [Folder]
+    + DataSystem [Folder] | ProfileStore, profile template, session lock
+  + Economy [Folder]
+    + CurrencySystem [Folder] | coins, income per second, offline pay
+    + ShopSystem [Folder] | egg shop, cafe and house upgrades
+    + MonetizationSystem [Folder] | developer products, gamepass, receipt handling
+    + CosmeticsSystem [Folder] | ownership, equipping, Ultra fur colors
+  + Progression [Folder]
+    + TutorialSystem [Folder] | guided first steps
+    + DailyRewardSystem [Folder] | 7-day streak, Rare egg on day 7
+    + LeaderboardSystem [Folder] | income per second and Hearts boards
+  + Gameplay [Folder]
+    + PlotSystem [Folder] | claim, release and visit plots, Hearts
+    + EggSystem [Folder] | eggs, cat houses, timers, care needs
+    + KittenSystem [Folder] | catalog, collection, Fluffier merge, models, blink, purr and meow
+    + CafeSystem [Folder] | customers, orders, serving, tips
+    + CompanionSystem [Folder] | follow pet and leash
+    + MovementSystem [Folder] | sprint
+  + Social [Folder]
+    + TradingSystem [Folder] | trade requests, window and playtime gate
+  + Presentation [Folder]
+    + HotbarSystem [Folder] | 9-slot hotbar and backpack grid
+    + HatchFxSystem [Folder] | reveal animations by tier
+    + WorldSystem [Folder] | day and night, weather, lofi music
+  - Gameplay/ExampleSystem [Folder] | template system, removed with its spec
+</rk-tree>
+<rk-callout kind="note" title="New packages.">ProfileStore for saving, plus Charm and CharmSync to send each player's state (coins, inventory, houses) to their client, where Vide reads it. All three are added to `pesde.toml`. If one isn't on pesde or Wally, I'll vendor it under `Modules/Utilities` and tell you first.</rk-callout>
+
+<h2>Phases</h2>
+<rk-table>
+ID | Phase | Work | Status
+P1 | Core loop | Data, coins and income per second, plots, egg shop, cat houses, hatching and care needs, the 18 kittens (models and catalog), cafe customers, serving and tips, hotbar and backpack, hatch animations, first login, offline pay, guided first steps, town base (roads, grass, trees, plots) | [todo]
+P2 | Progression and Robux | Cafe and house upgrades, instant hatch and house purchases, gamepass, cosmetics shop, Ultra fur editor, follow pet, Fluffier merge, daily login reward, blink, purr and meow | [todo]
+P3 | Social and world | Trading, park and leash, visiting menu and Hearts, leaderboards, day and night, weather with the cozy bonus, lofi music, sprint | [todo]
+</rk-table>
+<rk-steps>
+Generate the kitten models first | one test breed through the model generator and the rig (blink, tail, ears). You approve the look before I make the other 17
+Write specs for the rules | odds, hatch times with care cuts, income, tips, offline cap. Pure math, tested in Jest
+Build P1 system by system | Data → Currency → Plot → Egg → Kitten → Cafe → Hotbar → HatchFx, with each one playtested in your dev place
+Playtest P1 with 2 players | first login and the guided steps, rejoin, offline pay, a visit to the other plot, on phone and PC screen sizes in the device simulator
+You approve P1, then P2, then P3 | the same checks for each: build, analyze, selene, stylua, specs and a playtest
+</rk-steps>
+
+<h2>Risks</h2>
+<rk-callout kind="risk" title="Generated meshes vary.">The model generator can give inconsistent sizes, styles or fur. I'll fix the style on one kitten first and keep a shared prompt template, then retry or tweak any kitten that drifts. If the results aren't cute enough, I can fall back to kittens built from parts, or to meshes you upload.</rk-callout>
+<rk-callout kind="warn" title="Rigging generated meshes.">Generated meshes come without a skeleton. Blinking, tail sway and ear twitch use small separate parts (eyelids, tail, ears) attached to the body, and walking is a chibi hop and waddle rather than leg animation. That suits the cute style, but it isn't full skeletal animation.</rk-callout>
+<rk-callout kind="warn" title="Trade duplication.">Trades are the usual target for item duplication. Both profiles must be loaded and session-locked, items are re-checked at confirm, and the swap is one write to both profiles. Specs cover cancelling mid-trade and leaving mid-trade.</rk-callout>
+<rk-callout kind="note" title="Things only you can create.">The Siamese asset id, the developer product and gamepass ids (I'll leave placeholders in one config file), and the music track choices (I'll pick from the licensed library, and you can swap them).</rk-callout>
+
+<h2>Decisions</h2>
+<p>Every decision is settled, and the agreed values are in the tables above. Approve the plan to start Phase 1, which begins with one test kitten model for you to review.</p>
+
+<footer>Plan page for Kitten Cafe (places/main). Numbers are starting values to tune in playtests. No code is written until you approve this plan.</footer>

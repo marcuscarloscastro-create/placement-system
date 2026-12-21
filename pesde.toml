@@ -18,8 +18,13 @@ default = "https://github.com/pesde-pkg/index"
 default = "https://github.com/UpliftGames/wally-index"
 
 [dependencies]
+Charm = { wally = "littensy/charm", version = "=0.11.1" }
+CharmSync = { wally = "littensy/charm-sync", version = "=0.4.1" }
 ModuleLoader = { wally = "crusherfire/module-loader", version = "=4.0.1" }
-vide = { name = "centau/vide", version = "^0.4.0" }
+ProfileStore = { wally = "lm-loleris/profilestore", version = "=1.0.3" }
+# From Wally, not pesde's registry, so VideCharm and the game share one copy of Vide.
+vide = { wally = "centau/vide", version = "=0.4.1" }
+VideCharm = { wally = "littensy/vide-charm", version = "=0.4.1" }
 
 [dev_dependencies]
 scripts = { name = "pesde/scripts_rojo", version = "^0.2.0", target = "lune" }
