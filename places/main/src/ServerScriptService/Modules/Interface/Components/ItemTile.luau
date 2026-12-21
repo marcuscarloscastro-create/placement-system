@@ -2,16 +2,20 @@
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const ModelViewport = require("./ModelViewport")
 const Theme = require("../Theme")
 
 const create = Vide.create
 const show = Vide.show
+const values = Vide.values
 
 export type TileItem = {
 	Id: string,
 	Kind: "Egg" | "Kitten",
 	Name: string,
 	Color: Color3,
+	-- Shown in place of the drawn icon.
+	Model: Model?,
 	-- A short state word under the name, such as "Working".
 	Badge: string?,
 }
@@ -81,11 +85,16 @@ return function(props: Props): TextButton
 		const item = props.Item()
 		return if item then item.Color else Theme.SlotFill
 	end
-	local function isKind(kind: string): () -> boolean
+	-- A kind's drawn icon stands in only while the item has no model.
+	local function needsIcon(kind: string): () -> boolean
 		return function()
 			const item = props.Item()
-			return item ~= nil and item.Kind == kind
+			return item ~= nil and item.Kind == kind and item.Model == nil
 		end
+	end
+	local function models(): { Model }
+		const item = props.Item()
+		return if item and item.Model then { item.Model } else {}
 	end
 
 	return create("TextButton")({
@@ -124,15 +133,28 @@ return function(props: Props): TextButton
 			end,
 		}),
 
-		show(isKind("Kitten"), function()
+		show(needsIcon("Kitten"), function()
 			return kittenIcon(itemColor)
 		end),
-		show(isKind("Egg"), function()
+		show(needsIcon("Egg"), function()
 			return eggIcon(itemColor)
+		end),
+		-- Keyed by model, so a data change rebuilds the viewport only when the
+		-- tile's model changes.
+		values(models, function(model)
+			return ModelViewport({
+				Model = model,
+				FallbackColor = itemColor(),
+				GlowColor = itemColor(),
+				Size = UDim2.fromScale(0.92, 0.72),
+				Position = UDim2.fromScale(0.5, 0.42),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+			})
 		end),
 
 		create("TextLabel")({
 			Name = "ItemName",
+			ZIndex = 3,
 			Size = UDim2.new(1, -6, 0.22, 0),
 			Position = UDim2.new(0.5, 0, 1, -4),
 			AnchorPoint = Vector2.new(0.5, 1),
@@ -151,6 +173,7 @@ return function(props: Props): TextButton
 		}),
 		create("TextLabel")({
 			Name = "KeyHint",
+			ZIndex = 3,
 			Size = UDim2.fromOffset(18, 18),
 			Position = UDim2.fromOffset(4, 4),
 			BackgroundTransparency = 1,

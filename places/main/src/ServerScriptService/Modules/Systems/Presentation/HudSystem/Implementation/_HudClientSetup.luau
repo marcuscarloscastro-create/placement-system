@@ -123,6 +123,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 			table.insert(kittens, {
 				Id = id,
 				Name = breed.DisplayName,
+				BreedId = breed.Id,
 				Rarity = breed.Rarity,
 				IsWorking = kitten.Job == "Working",
 			})
@@ -144,6 +145,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 			Kind = "Egg",
 			Name = info.DisplayName,
 			Color = info.Color,
+			Model = EggTypes.Eggs:FindFirstChild(egg.Rarity) :: Model?,
 		})
 	end
 	for _, kitten in kittens do
@@ -152,6 +154,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 			Kind = "Kitten",
 			Name = kitten.Name,
 			Color = KittenCatalog.getRarityInfo(kitten.Rarity).Color,
+			Model = KittenTypes.Models:FindFirstChild(kitten.BreedId) :: Model?,
 			Badge = if kitten.IsWorking then "Working" else nil,
 		})
 	end

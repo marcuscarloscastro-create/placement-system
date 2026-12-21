@@ -1,8 +1,13 @@
 --!strict
 
 const ItemTile = require("@game/ServerScriptService/Modules/Interface/Components/ItemTile")
+const EggTypes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
+)
+const KittenTypes = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
 )
 
 type TileItem = ItemTile.TileItem
@@ -23,6 +28,7 @@ function Module.items(count: number, workingCount: number): { TileItem }
 			Kind = "Egg",
 			Name = info.DisplayName,
 			Color = info.Color,
+			Model = EggTypes.Eggs:FindFirstChild(KittenCatalog.Rarities[index]) :: Model?,
 		})
 	end
 	for index, breed in KittenCatalog.Breeds do
@@ -31,6 +37,7 @@ function Module.items(count: number, workingCount: number): { TileItem }
 			Kind = "Kitten",
 			Name = breed.DisplayName,
 			Color = KittenCatalog.getRarityInfo(breed.Rarity).Color,
+			Model = KittenTypes.Models:FindFirstChild(breed.Id) :: Model?,
 			Badge = if index <= workingCount then "Working" else nil,
 		})
 	end
