@@ -16,6 +16,15 @@ export type RarityInfo = {
 	-- Multiplier on walking and order-grabbing speed in the cafe.
 	WorkSpeed: number,
 	Color: Color3,
+	-- Kittens of this rarity glow with flowing rainbow colors.
+	IsRainbow: boolean,
+}
+
+export type Variant = {
+	-- The breed whose meshes this one reuses.
+	BaseId: string,
+	-- Image asset ids by MeshPart name.
+	Textures: { [string]: number },
 }
 
 export type Kitten = {

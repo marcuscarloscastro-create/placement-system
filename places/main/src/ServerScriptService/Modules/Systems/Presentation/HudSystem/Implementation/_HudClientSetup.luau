@@ -52,6 +52,9 @@ const HudClientService = require(
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
 )
+const KittenModels = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
+)
 const KittenTypes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
 )
@@ -154,7 +157,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 			Kind = "Kitten",
 			Name = kitten.Name,
 			Color = KittenCatalog.getRarityInfo(kitten.Rarity).Color,
-			Model = KittenTypes.Models:FindFirstChild(kitten.BreedId) :: Model?,
+			Model = KittenModels.get(kitten.BreedId),
 			Badge = if kitten.IsWorking then "Working" else nil,
 		})
 	end
