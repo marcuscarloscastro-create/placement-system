@@ -6,8 +6,8 @@ const EggTypes =
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
 )
-const KittenTypes = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
+const KittenModels = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
 )
 
 type TileItem = ItemTile.TileItem
@@ -37,7 +37,7 @@ function Module.items(count: number, workingCount: number): { TileItem }
 			Kind = "Kitten",
 			Name = breed.DisplayName,
 			Color = KittenCatalog.getRarityInfo(breed.Rarity).Color,
-			Model = KittenTypes.Models:FindFirstChild(breed.Id) :: Model?,
+			Model = KittenModels.get(breed.Id),
 			Badge = if index <= workingCount then "Working" else nil,
 		})
 	end

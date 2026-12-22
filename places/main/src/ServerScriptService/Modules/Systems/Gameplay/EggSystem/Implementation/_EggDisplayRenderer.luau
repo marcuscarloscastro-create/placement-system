@@ -9,6 +9,9 @@ const EggTypes = require("../SystemPackage/EggTypes")
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
 )
+const KittenModels = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
+)
 const KittenTypes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
 )
@@ -145,10 +148,8 @@ local function addDisplay(podium: Instance)
 	end
 
 	const breed = KittenCatalog.getBreedsOfRarity(rarity)[1]
-	const kittenTemplate = breed and KittenTypes.Models:FindFirstChild(breed.Id)
-	const kitten = if kittenTemplate and kittenTemplate:IsA("Model")
-		then prepareModel(kittenTemplate, KITTEN_HEIGHT)
-		else nil
+	const kittenTemplate = breed and KittenModels.get(breed.Id)
+	const kitten = if kittenTemplate then prepareModel(kittenTemplate, KITTEN_HEIGHT) else nil
 	if kitten then
 		kitten.Model.Parent = folder
 	end

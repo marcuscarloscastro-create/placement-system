@@ -13,6 +13,9 @@ const CafeRoute =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeRoute")
 const CafeTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeTypes")
+const KittenModels = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
+)
 const KittenTypes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
 )
@@ -298,8 +301,7 @@ local function renderKittens(view: PlotView, state: CafeState, now: number)
 		const start, finish = kittenPath(geometry, job, state.Customers)
 		local walker = view.Kittens[id]
 		if not walker then
-			const template = KittenTypes.Models:FindFirstChild(job.BreedId)
-				or KittenTypes.Models:GetChildren()[1]
+			const template = KittenModels.get(job.BreedId) or KittenTypes.Models:GetChildren()[1]
 			const created = newWalker(template :: Model, view.Folder, start)
 			view.Kittens[id] = created
 			walker = created
