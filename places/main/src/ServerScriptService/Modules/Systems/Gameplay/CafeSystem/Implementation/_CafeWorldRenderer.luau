@@ -87,6 +87,10 @@ type Walker = {
 	Bubble: TextLabel?,
 	-- The cosmetics drawn on the model, so a change redraws them.
 	LookKey: string,
+	-- The pivot last drawn, so a walker standing still isn't moved again.
+	Pivot: CFrame?,
+	-- Whether the limbs hang at rest, so they are posed only when that changes.
+	LimbsRested: boolean,
 }
 
 type PlotView = {
@@ -157,6 +161,8 @@ local function newWalker(template: Model, folder: Folder, start: Vector3): Walke
 		Phase = math.random() * math.pi * 2,
 		Limbs = limbs,
 		LookKey = "",
+		Pivot = nil,
+		LimbsRested = true,
 	}
 end
 
@@ -182,6 +188,11 @@ local function swingLimbs(walker: Walker, time: number?)
 	if #walker.Limbs == 0 then
 		return
 	end
+	-- Limbs at rest follow the body when it moves, so they need no new pose.
+	if not time and walker.LimbsRested then
+		return
+	end
+	walker.LimbsRested = time == nil
 	const angle = if time
 		then math.sin((time + walker.Phase) * STRIDES_PER_SECOND * math.pi * 2) * SWING_ANGLE
 		else 0
@@ -311,7 +322,11 @@ local function renderCustomers(view: PlotView, customers: { [string]: Customer? 
 		)
 		const isWalking = alpha < 1 and (heading - current.Position).Magnitude > 0.05
 		const lookAt = if isWalking then heading else geometry.Counter
-		current.Model:PivotTo(facing(current.Position, lookAt))
+		const pivot = facing(current.Position, lookAt)
+		if current.Pivot ~= pivot then
+			current.Pivot = pivot
+			current.Model:PivotTo(pivot)
+		end
 		swingLimbs(current, if isWalking then now else nil)
 		if current.Bubble then
 			current.Bubble.Text = BUBBLES[customer.State] or ""
