@@ -904,6 +904,8 @@ local function app(): ScreenGui
 
 	return create("ScreenGui")({
 		Name = "Hud",
+		-- Above Roblox's touch controls, so an open panel covers the thumbstick and Jump.
+		DisplayOrder = 1,
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 
 		create("UIScale")({ Scale = Screen.uiScale }),

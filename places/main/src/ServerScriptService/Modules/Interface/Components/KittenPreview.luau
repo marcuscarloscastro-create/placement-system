@@ -59,6 +59,7 @@ local function turnButton(
 	text: string,
 	name: string,
 	side: number,
+	isVisible: () -> boolean,
 	onActivate: () -> ()
 ): TextButton
 	return create("TextButton")({
@@ -72,6 +73,7 @@ local function turnButton(
 		TextSize = 28,
 		TextColor3 = Color3.new(1, 1, 1),
 		Text = text,
+		Visible = isVisible,
 		AutoButtonColor = true,
 		Activated = onActivate,
 
@@ -181,6 +183,10 @@ return function(props: Props): Frame
 		heading(heading() + SPIN_SPEED * deltaTime)
 	end))
 
+	local function hasKitten(): boolean
+		return props.Kitten() ~= nil
+	end
+
 	-- Keyed by kitten, so picking another kitten builds a new stage.
 	const kittens = derive(function(): { [string]: Kitten }
 		const kitten = props.Kitten()
@@ -212,10 +218,10 @@ return function(props: Props): Frame
 				end
 			end,
 		}),
-		turnButton("<", "TurnLeft", 0, function()
+		turnButton("<", "TurnLeft", 0, hasKitten, function()
 			turnTo(heading() - BUTTON_TURN)
 		end),
-		turnButton(">", "TurnRight", 1, function()
+		turnButton(">", "TurnRight", 1, hasKitten, function()
 			turnTo(heading() + BUTTON_TURN)
 		end),
 		create("TextLabel")({
