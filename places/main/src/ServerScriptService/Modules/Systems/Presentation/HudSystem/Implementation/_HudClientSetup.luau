@@ -31,6 +31,8 @@ const RenamePanel = require("@game/ServerScriptService/Modules/Interface/Compone
 const Screen = require("@game/ServerScriptService/Modules/Interface/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
 const TradePanel = require("@game/ServerScriptService/Modules/Interface/Components/TradePanel")
+const TutorialBanner =
+	require("@game/ServerScriptService/Modules/Interface/Components/TutorialBanner")
 const UpgradesPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/UpgradesPanel")
 const VisitPanel = require("@game/ServerScriptService/Modules/Interface/Components/VisitPanel")
@@ -128,6 +130,12 @@ const TradeRules =
 	require("@game/ServerScriptService/Modules/Systems/Social/TradeSystem/SystemPackage/TradeRules")
 const TradeTypes =
 	require("@game/ServerScriptService/Modules/Systems/Social/TradeSystem/SystemPackage/TradeTypes")
+const TutorialClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Progression/TutorialSystem/SystemPackage/TutorialClientService"
+)
+const TutorialRules = require(
+	"@game/ServerScriptService/Modules/Systems/Progression/TutorialSystem/SystemPackage/TutorialRules"
+)
 const UpgradeCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeCatalog"
 )
@@ -166,6 +174,9 @@ const MERGE_CONFIRM_SECONDS = 8
 const SMALL_PHONE_WIDTH = 860
 -- Where the item bar starts on a small phone: past the thumbstick.
 const COMPACT_BAR_LEFT = 120
+-- The tutorial banner on a small phone: right of the Music button, clear of the rail.
+const TUTORIAL_COMPACT_LEFT = 156
+const TUTORIAL_COMPACT_WIDTH = 304
 const WHEEL_ACTION = "HotbarScroll"
 const SLOT_KEYS = {
 	Enum.KeyCode.One,
@@ -914,7 +925,35 @@ local function app(): ScreenGui
 		return armed ~= nil and armed.Id == kittenId and now() - armed.At < MERGE_CONFIRM_SECONDS
 	end
 
-	const hint = derive(function()
+	-- The tutorial's next step while it is running; it takes the place of the
+	-- general hint below until it ends.
+	const tutorialHint = derive(function()
+		const current = data()
+		return if current
+				and current.TutorialStep >= 1
+				and current.TutorialStep < TutorialRules.STEP_DONE
+			then TutorialRules.getHint(current, now())
+			else nil
+	end)
+	-- On a small phone the banner sits between the Music button and the rail.
+	local function tutorialWidth(): number
+		return if isSmallPhone()
+			then TUTORIAL_COMPACT_WIDTH
+			else math.clamp(hudViewport().X - 300, 260, 560)
+	end
+	local function tutorialPosition(): UDim2
+		return if isSmallPhone()
+			then UDim2.fromOffset(TUTORIAL_COMPACT_LEFT, 72)
+			else UDim2.new(0.5, 0, 0, 72)
+	end
+	local function tutorialAnchor(): Vector2
+		return if isSmallPhone() then Vector2.zero else Vector2.new(0.5, 0)
+	end
+	const tutorialFinished = VideCharm.useSignalState(TutorialClientService.getFinished)
+	const hint = derive(function(): string?
+		if tutorialHint() or tutorialFinished() then
+			return nil
+		end
 		return getHint(data(), myCafe(), now())
 	end)
 
@@ -940,6 +979,46 @@ local function app(): ScreenGui
 			Position = UDim2.new(0.5, 0, 0, 8),
 			AnchorPoint = Vector2.new(0.5, 0),
 		}),
+
+		show(function()
+			return tutorialHint() ~= nil
+		end, function()
+			return TutorialBanner({
+				Step = function()
+					const current = tutorialHint()
+					return if current then current.Step else 1
+				end,
+				StepCount = TutorialRules.STEP_COUNT,
+				Text = function()
+					const current = tutorialHint()
+					return if current then current.Text else ""
+				end,
+				OnSkip = function()
+					TutorialClientService:Skip()
+				end,
+				Width = tutorialWidth,
+				IsCompact = isSmallPhone,
+				Position = tutorialPosition,
+				AnchorPoint = tutorialAnchor,
+			})
+		end),
+
+		show(function()
+			const finished = tutorialFinished()
+			return finished ~= nil and finished.Rewarded
+		end, function()
+			return TutorialBanner({
+				Step = TutorialRules.STEP_COUNT + 1,
+				StepCount = TutorialRules.STEP_COUNT,
+				Text = "You finished the tutorial! A free Common egg is in your bag.",
+				CanSkip = false,
+				OnSkip = function() end,
+				Width = tutorialWidth,
+				IsCompact = isSmallPhone,
+				Position = tutorialPosition,
+				AnchorPoint = tutorialAnchor,
+			})
+		end),
 
 		create("TextLabel")({
 			Name = "Hint",
