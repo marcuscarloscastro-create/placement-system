@@ -79,14 +79,14 @@ end
 
 local function actionText(row: Row): string
 	if row.State == "Locked" then
-		return if row.CoinPrice then Format.number(row.CoinPrice) else `R$ {row.Robux or 0}`
+		return if row.CoinPrice then Format.number(row.CoinPrice) else Format.robux(row.Robux or 0)
 	end
 	return if row.State == "Worn" then "Take off" else "Wear"
 end
 
 local function actionColor(row: Row): Color3
 	if row.State == "Locked" then
-		return if row.CoinPrice then Theme.Green else Theme.CoinDark
+		return if row.CoinPrice then Theme.Green else Theme.Robux
 	end
 	return if row.State == "Worn" then Theme.PinkDark else Theme.Pink
 end

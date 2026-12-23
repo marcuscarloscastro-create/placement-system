@@ -16,6 +16,11 @@ function Module.number(value: number): string
 	return if whole < 0 then "-" .. trimmed else trimmed
 end
 
+-- A Robux price with the Robux symbol, which Roblox's fonts draw for U+E002.
+function Module.robux(price: number): string
+	return `\u{E002} {Module.number(price)}`
+end
+
 -- "45s", "2m", "1m 30s", "1h 5m".
 function Module.duration(seconds: number): string
 	const whole = math.max(math.ceil(seconds), 0)

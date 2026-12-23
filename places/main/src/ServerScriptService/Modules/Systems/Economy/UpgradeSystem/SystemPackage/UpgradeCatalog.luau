@@ -23,8 +23,10 @@ local Module = {}
 
 -- Share of income and customer arrivals each Decor level adds.
 Module.DECOR_BONUS_PER_LEVEL = 0.1
--- Share each Menu level adds to what an order costs.
+-- Share of income each Menu level adds.
 Module.MENU_BONUS_PER_LEVEL = 0.2
+-- Multiplies every coin a cafe earns, on every kitten rarity.
+Module.INCOME_BOOST = 1.25
 
 Module.Order = { "Houses", "Spots", "Seats", "Decor", "Menu" }
 
@@ -92,7 +94,7 @@ Module.Upgrades = {
 	Menu = {
 		Id = "Menu",
 		DisplayName = "Menu",
-		Description = "Orders cost 20% more",
+		Description = "+20% coins a second",
 		StartLevel = 1,
 		MaxLevel = 8,
 		BaseCost = 400,
@@ -127,9 +129,16 @@ function Module.getDecorMultiplier(decorLevel: number): number
 	return 1 + Module.DECOR_BONUS_PER_LEVEL * (decorLevel - 1)
 end
 
--- Multiplier on order prices at this Menu level.
+-- Multiplier on income at this Menu level.
 function Module.getMenuMultiplier(menuLevel: number): number
 	return 1 + Module.MENU_BONUS_PER_LEVEL * (menuLevel - 1)
+end
+
+-- Multiplier on a cafe's coins a second: Decor, Menu and the income boost.
+function Module.getIncomeMultiplier(decorLevel: number, menuLevel: number): number
+	return Module.INCOME_BOOST
+		* Module.getDecorMultiplier(decorLevel)
+		* Module.getMenuMultiplier(menuLevel)
 end
 
 return Module

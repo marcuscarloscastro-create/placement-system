@@ -133,7 +133,7 @@ local function robuxRow(props: Props, value: () -> RobuxRow, order: number): Fra
 		BackgroundColor3 = Theme.PaperShade,
 
 		create("UICorner")({ CornerRadius = UDim.new(0, 16) }),
-		create("UIStroke")({ Color = Theme.CoinDark, Thickness = 2 }),
+		create("UIStroke")({ Color = Theme.Robux, Thickness = 2 }),
 		create("TextLabel")({
 			Name = "ProductName",
 			Size = UDim2.new(1, -200, 0, 30),
@@ -166,9 +166,9 @@ local function robuxRow(props: Props, value: () -> RobuxRow, order: number): Fra
 		Button({
 			Name = "BuyRobux",
 			Text = function()
-				return `R$ {value().Price}`
+				return Format.robux(value().Price)
 			end,
-			Color = Theme.CoinDark,
+			Color = Theme.Robux,
 			Size = UDim2.fromOffset(160, Theme.PrimaryTarget),
 			Position = UDim2.new(1, -12, 0, 8),
 			AnchorPoint = Vector2.new(1, 0),

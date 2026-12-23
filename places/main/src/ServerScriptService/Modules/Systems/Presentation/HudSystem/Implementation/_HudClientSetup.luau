@@ -276,7 +276,7 @@ local function getIncomePerSecond(data: PlayerData?): number
 	end
 	return CafeRules.getIncomePerSecond(
 		cuteness,
-		UpgradeCatalog.getDecorMultiplier(data.DecorLevel)
+		UpgradeCatalog.getIncomeMultiplier(data.DecorLevel, data.MenuLevel)
 	)
 end
 

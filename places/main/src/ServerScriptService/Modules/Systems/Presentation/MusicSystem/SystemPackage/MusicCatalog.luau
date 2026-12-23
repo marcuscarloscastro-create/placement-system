@@ -12,7 +12,7 @@ Module.Tracks = {
 }
 
 -- Quiet enough to sit under kitten sounds.
-Module.VOLUME = 0.22
+Module.VOLUME = 0.1
 -- Volume change a second when music fades in or out.
 Module.FADE_RATE = 0.25
 

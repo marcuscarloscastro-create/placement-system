@@ -75,17 +75,16 @@ describe("VisitRules", function()
 	end)
 
 	it(
-		"puts the owner, level and Hearts on a taken plot's sign, and says open otherwise",
+		"puts the owner, level and coins a second on a taken plot's sign, and says open otherwise",
 		function()
-			const taken = VisitRules.getSignText("Ann", 12, 34)
+			const taken = VisitRules.getSignText("Ann", 12, 34.5)
 			const open = VisitRules.getSignText(nil, 1, 0)
 
 			expect(taken).toContain("Ann")
 			expect(taken).toContain("12")
-			expect(taken).toContain("34 Hearts")
+			expect(taken).toContain("34.5 coins/s")
 			expect(open).toContain("Open")
-			expect(VisitRules.getSignText("Ann", 1, 1)).toContain("1 Heart")
-			expect(VisitRules.getSignText("Ann", 1, 1)).never.toContain("1 Hearts")
+			expect(VisitRules.getSignText("Ann", 1, 48)).toContain("48 coins/s")
 		end
 	)
 end)

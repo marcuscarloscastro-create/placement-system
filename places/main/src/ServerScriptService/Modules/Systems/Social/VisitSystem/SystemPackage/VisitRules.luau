@@ -70,13 +70,18 @@ function Module.sortRows(rows: { BoardRow }, sortBy: SortBy): { BoardRow }
 	return sorted
 end
 
+-- One decimal, dropped when it is zero: 48 or 6.3.
+local function formatIncome(income: number): string
+	const text = string.format("%.1f", income):gsub("%.0$", "")
+	return text
+end
+
 -- What a plot's sign says; nil for ownerName means nobody has the plot.
-function Module.getSignText(ownerName: string?, level: number, hearts: number): string
+function Module.getSignText(ownerName: string?, level: number, incomePerSecond: number): string
 	if not ownerName then
 		return "Kitten Cafe\nOpen plot"
 	end
-	const noun = if hearts == 1 then "Heart" else "Hearts"
-	return `{ownerName}'s Cafe\nLevel {level}  -  {hearts} {noun}`
+	return `{ownerName}'s Cafe\nLevel {level}  -  {formatIncome(incomePerSecond)} coins/s`
 end
 
 return Module

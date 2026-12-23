@@ -13,6 +13,8 @@ Module.PinkDark = Color3.fromRGB(206, 92, 132)
 Module.Coin = Color3.fromRGB(255, 205, 64)
 Module.CoinDark = Color3.fromRGB(214, 150, 20)
 Module.Green = Color3.fromRGB(96, 196, 120)
+-- Buttons that spend Robux, apart from coin buttons.
+Module.Robux = Color3.fromRGB(58, 142, 232)
 Module.Disabled = Color3.fromRGB(190, 180, 176)
 Module.Overlay = Color3.fromRGB(30, 18, 26)
 

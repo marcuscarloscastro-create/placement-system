@@ -30,6 +30,11 @@ const FLASH_SECONDS = 0.3
 const CARD_POP_SECONDS = 0.35
 const RAYS_FROM_TIER = 4
 const RAY_COUNT = 8
+-- Back to front. The card is last so nothing behind it washes out its words.
+const LAYER_RAYS = 1
+const LAYER_SPARKLES = 2
+const LAYER_EGG = 3
+const LAYER_CARD = 4
 
 local function shakeSeconds(tier: number): number
 	return 0.9 + tier * 0.3
@@ -69,6 +74,7 @@ return function(props: Props): Frame
 				rays,
 				create("Frame")({
 					Name = "Ray",
+					ZIndex = LAYER_RAYS,
 					Size = UDim2.fromOffset(46, 900),
 					Position = UDim2.fromScale(0.5, 0.5),
 					AnchorPoint = Vector2.new(0.5, 0.5),
@@ -102,6 +108,7 @@ return function(props: Props): Frame
 			sparkles,
 			create("Frame")({
 				Name = "Sparkle",
+				ZIndex = LAYER_SPARKLES,
 				Size = UDim2.fromOffset(14, 14),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Rotation = 45,
@@ -146,6 +153,7 @@ return function(props: Props): Frame
 			rays,
 			create("Frame")({
 				Name = "Egg",
+				ZIndex = LAYER_EGG,
 				Size = UDim2.fromOffset(150, 190),
 				Position = UDim2.fromScale(0.5, 0.5),
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -165,6 +173,7 @@ return function(props: Props): Frame
 			sparkles,
 			create("Frame")({
 				Name = "Card",
+				ZIndex = LAYER_CARD,
 				Size = UDim2.fromOffset(380, 220),
 				Position = UDim2.fromScale(0.5, 0.5),
 				AnchorPoint = Vector2.new(0.5, 0.5),
