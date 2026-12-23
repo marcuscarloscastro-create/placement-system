@@ -61,4 +61,12 @@ describe("KittenCatalog", function()
 
 		expect(untextured).toEqual({})
 	end)
+
+	it("makes a Fluffier kitten half again as cute", function()
+		const plain = KittenCatalog.getCuteness("Siamese")
+		const fluffier = KittenCatalog.getCuteness("Siamese", true)
+
+		expect(plain).toBeGreaterThan(0)
+		expect(fluffier).toBe(plain * 1.5)
+	end)
 end)

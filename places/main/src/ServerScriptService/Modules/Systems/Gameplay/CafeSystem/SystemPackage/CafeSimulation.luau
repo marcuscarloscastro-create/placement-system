@@ -47,6 +47,8 @@ export type Simulation = typeof(setmetatable(
 		_Arrivals: { number },
 		_NextArrivalAt: number,
 		_SeatCount: number,
+		_PriceMultiplier: number,
+		_ArrivalMultiplier: number,
 	},
 	Simulation
 ))
@@ -75,6 +77,8 @@ function Module.new(geometry: Geometry, seatCount: number, now: number): Simulat
 		_Arrivals = arrivals,
 		_NextArrivalAt = now + OPENING_ARRIVALS[#OPENING_ARRIVALS] + 4,
 		_SeatCount = math.min(seatCount, #geometry.Seats),
+		_PriceMultiplier = 1,
+		_ArrivalMultiplier = 1,
 	}, Simulation)
 end
 
@@ -114,7 +118,9 @@ function Simulation._spawnCustomer(self: Simulation, now: number): boolean
 		State = "Arriving",
 		StartedAt = now,
 		Until = now + customerWalkSeconds(self._Geometry, self._Geometry.Seats[seat]),
-		OrderPrice = self._Random:NextInteger(MIN_ORDER_PRICE, MAX_ORDER_PRICE),
+		OrderPrice = math.floor(
+			self._Random:NextInteger(MIN_ORDER_PRICE, MAX_ORDER_PRICE) * self._PriceMultiplier + 0.5
+		),
 	}
 	return true
 end
@@ -322,7 +328,8 @@ function Simulation.Step(
 	end
 	if now >= self._NextArrivalAt then
 		self:_spawnCustomer(now)
-		self._NextArrivalAt = now + Module.getArrivalSeconds(totalCuteness)
+		self._NextArrivalAt = now
+			+ math.max(Module.getArrivalSeconds(totalCuteness) / self._ArrivalMultiplier, 1.5)
 	end
 
 	for id, customer in self._Customers do
@@ -338,6 +345,22 @@ function Simulation.Step(
 		end
 	end
 	return deliveries
+end
+
+--[[
+	Applies the owner's cafe upgrades: how many seats customers may use, how
+	much more an order costs, and how much faster customers arrive. Customers
+	already seated stay seated when seats shrink.
+]]
+function Simulation.SetUpgrades(
+	self: Simulation,
+	seatCount: number,
+	priceMultiplier: number,
+	arrivalMultiplier: number
+)
+	self._SeatCount = math.min(seatCount, #self._Geometry.Seats)
+	self._PriceMultiplier = priceMultiplier
+	self._ArrivalMultiplier = arrivalMultiplier
 end
 
 function Simulation.GetCustomers(self: Simulation): { [string]: Customer? }

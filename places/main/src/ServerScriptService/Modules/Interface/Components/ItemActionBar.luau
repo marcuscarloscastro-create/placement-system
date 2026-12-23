@@ -6,31 +6,58 @@ const Button = require("./Button")
 const Theme = require("../Theme")
 
 const create = Vide.create
-const show = Vide.show
+const indexes = Vide.indexes
+
+export type Action = {
+	Text: string,
+	OnActivate: () -> (),
+	Color: Color3?,
+	-- Why the action can't run now, or nil when it can.
+	DisabledReason: string?,
+}
 
 export type Props = {
 	-- The selected item's name, or nil when nothing is selected.
 	Title: () -> string?,
 	-- A one-line tip under the title.
 	Hint: () -> string?,
-	-- The button's text, or nil for an item with no action.
-	ActionText: () -> string?,
-	-- Why the action can't run now, or nil when it can.
-	DisabledReason: () -> string?,
-	OnAction: () -> (),
+	-- The buttons, left to right; the last is the main one. An item with no
+	-- action has none.
+	Actions: () -> { Action },
 	Position: (UDim2 | () -> UDim2)?,
 	AnchorPoint: Vector2?,
 }
 
+const TEXT_WIDTH = 230
+const BUTTON_WIDTH = 132
+const BUTTON_GAP = 8
+const BAR_PADDING = 22
+
 return function(props: Props): Frame
-	-- The text takes the button's room when there is no button.
-	local function textInset(): number
-		return if props.ActionText() then -170 else -8
+	local function buttonsWidth(): number
+		const count = #props.Actions()
+		return if count == 0 then 0 else count * (BUTTON_WIDTH + BUTTON_GAP) - BUTTON_GAP
+	end
+
+	-- The first action that can't run says why on the hint line.
+	local function disabledReason(): string?
+		for _, action in props.Actions() do
+			if action.DisabledReason then
+				return action.DisabledReason
+			end
+		end
+		return nil
 	end
 
 	return create("Frame")({
 		Name = "ItemActionBar",
-		Size = UDim2.fromOffset(420, 64),
+		Size = function()
+			const width = buttonsWidth()
+			return UDim2.fromOffset(
+				TEXT_WIDTH + BAR_PADDING + width + if width > 0 then 12 else 0,
+				64
+			)
+		end,
 		Position = props.Position,
 		AnchorPoint = props.AnchorPoint,
 		BackgroundColor3 = Theme.Paper,
@@ -47,9 +74,7 @@ return function(props: Props): Frame
 		}),
 		create("TextLabel")({
 			Name = "Title",
-			Size = function()
-				return UDim2.new(1, textInset(), 0, 30)
-			end,
+			Size = UDim2.fromOffset(TEXT_WIDTH - 14, 30),
 			Position = UDim2.fromOffset(0, 6),
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
@@ -63,39 +88,56 @@ return function(props: Props): Frame
 		}),
 		create("TextLabel")({
 			Name = "Hint",
-			Size = function()
-				return UDim2.new(1, textInset(), 0, 20)
-			end,
+			Size = UDim2.fromOffset(TEXT_WIDTH - 14, 20),
 			Position = UDim2.fromOffset(0, 36),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = function()
-				return if props.DisabledReason() then Theme.PinkDark else Theme.Ink
+				return if disabledReason() then Theme.PinkDark else Theme.Ink
 			end,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = function()
-				return props.DisabledReason() or props.Hint() or ""
+				return disabledReason() or props.Hint() or ""
 			end,
 		}),
-		show(function()
-			return props.ActionText() ~= nil
-		end, function()
-			return Button({
-				Name = "Action",
-				Text = function()
-					return props.ActionText() or ""
-				end,
-				Size = UDim2.fromOffset(150, 48),
-				Position = UDim2.fromScale(1, 0.5),
-				AnchorPoint = Vector2.new(1, 0.5),
-				TextSize = 22,
-				IsDisabled = function()
-					return props.DisabledReason() ~= nil
-				end,
-				OnActivate = props.OnAction,
-			})
-		end),
+		create("Frame")({
+			Name = "Actions",
+			Size = UDim2.fromOffset(0, 48),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Position = UDim2.fromScale(1, 0.5),
+			AnchorPoint = Vector2.new(1, 0.5),
+			BackgroundTransparency = 1,
+
+			create("UIListLayout")({
+				Padding = UDim.new(0, BUTTON_GAP),
+				FillDirection = Enum.FillDirection.Horizontal,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			indexes(props.Actions, function(action, index)
+				return Button({
+					Name = "Action",
+					LayoutOrder = index,
+					Text = function()
+						return action().Text
+					end,
+					Color = function()
+						return action().Color or Theme.Pink
+					end,
+					Size = UDim2.fromOffset(BUTTON_WIDTH, 48),
+					TextSize = 18,
+					IsDisabled = function()
+						return action().DisabledReason ~= nil
+					end,
+					OnActivate = function()
+						const current = action()
+						if not current.DisabledReason then
+							current.OnActivate()
+						end
+					end,
+				})
+			end),
+		}),
 	})
 end

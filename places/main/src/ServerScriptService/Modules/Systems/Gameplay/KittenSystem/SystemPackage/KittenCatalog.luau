@@ -127,16 +127,21 @@ function Module.getBreedsOfRarity(rarity: Rarity): { Breed }
 	return breedsByRarity[rarity] or {}
 end
 
+-- What merging three of a kitten makes its cuteness count as.
+Module.FLUFFIER_CUTENESS_MULTIPLIER = 1.5
+
 --[[
-	The cuteness a kitten of this breed adds to a cafe. An unknown breed (one
-	renamed or removed since a save was written) counts as 0.
+	The cuteness a kitten of this breed adds to a cafe; a Fluffier one adds
+	half as much again. An unknown breed (one renamed or removed since a save
+	was written) counts as 0.
 ]]
-function Module.getCuteness(breedId: string): number
+function Module.getCuteness(breedId: string, isFluffier: boolean?): number
 	const breed = breedsById[breedId]
 	if not breed then
 		return 0
 	end
-	return RARITY_INFO[breed.Rarity].Cuteness
+	const cuteness = RARITY_INFO[breed.Rarity].Cuteness
+	return if isFluffier then cuteness * Module.FLUFFIER_CUTENESS_MULTIPLIER else cuteness
 end
 
 function Module.getWorkSpeed(breedId: string): number

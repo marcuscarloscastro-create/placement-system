@@ -15,7 +15,10 @@ const BackpackPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/BackpackPanel")
 const Button = require("@game/ServerScriptService/Modules/Interface/Components/Button")
 const CoinCounter = require("@game/ServerScriptService/Modules/Interface/Components/CoinCounter")
+const DailyRewardPanel =
+	require("@game/ServerScriptService/Modules/Interface/Components/DailyRewardPanel")
 const EggShopPanel = require("@game/ServerScriptService/Modules/Interface/Components/EggShopPanel")
+const Format = require("@game/ServerScriptService/Modules/Interface/Format")
 const HatchReveal = require("@game/ServerScriptService/Modules/Interface/Components/HatchReveal")
 const Hotbar = require("@game/ServerScriptService/Modules/Interface/Components/Hotbar")
 const ItemActionBar =
@@ -25,6 +28,12 @@ const OfflinePayPopup =
 	require("@game/ServerScriptService/Modules/Interface/Components/OfflinePayPopup")
 const Screen = require("@game/ServerScriptService/Modules/Interface/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
+const TradePanel = require("@game/ServerScriptService/Modules/Interface/Components/TradePanel")
+const UpgradesPanel =
+	require("@game/ServerScriptService/Modules/Interface/Components/UpgradesPanel")
+const VisitPanel = require("@game/ServerScriptService/Modules/Interface/Components/VisitPanel")
+const WardrobePanel =
+	require("@game/ServerScriptService/Modules/Interface/Components/WardrobePanel")
 
 const CafeClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeClientService"
@@ -34,8 +43,26 @@ const CafeNetwork = require(
 )
 const CafeRules =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeRules")
+const CompanionNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/CompanionSystem/SystemPackage/CompanionNetwork"
+)
+const CosmeticCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticCatalog"
+)
+const CosmeticsNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticsNetwork"
+)
 const CurrencyNetwork = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CurrencySystem/SystemPackage/CurrencyNetwork"
+)
+const DailyRewardCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/DailyRewardSystem/SystemPackage/DailyRewardCatalog"
+)
+const DailyRewardNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/DailyRewardSystem/SystemPackage/DailyRewardNetwork"
+)
+const DailyRewardRules = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/DailyRewardSystem/SystemPackage/DailyRewardRules"
 )
 const DataClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataClientService"
@@ -46,22 +73,63 @@ const EggNetwork =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggNetwork")
 const EggTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
+const FurStyle = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
+)
 const HudClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/HudSystem/SystemPackage/HudClientService"
 )
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
 )
+const KittenMerge = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenMerge"
+)
 const KittenModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
 )
+const KittenNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenNetwork"
+)
 const KittenTypes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
+)
+const MonetizationCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/MonetizationSystem/SystemPackage/MonetizationCatalog"
+)
+const MonetizationNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/MonetizationSystem/SystemPackage/MonetizationNetwork"
+)
+const MusicNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/MusicSystem/SystemPackage/MusicNetwork"
 )
 const PlayerData = require("@game/ServerScriptService/Modules/Data/PlayerData")
 const PlotClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotClientService"
 )
+const SkyRules = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/SkySystem/SystemPackage/SkyRules"
+)
+const TradeClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Social/TradeSystem/SystemPackage/TradeClientService"
+)
+const TradeRules =
+	require("@game/ServerScriptService/Modules/Systems/Social/TradeSystem/SystemPackage/TradeRules")
+const TradeTypes =
+	require("@game/ServerScriptService/Modules/Systems/Social/TradeSystem/SystemPackage/TradeTypes")
+const UpgradeCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeCatalog"
+)
+const UpgradeNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeNetwork"
+)
+const VisitClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Social/VisitSystem/SystemPackage/VisitClientService"
+)
+const VisitRules =
+	require("@game/ServerScriptService/Modules/Systems/Social/VisitSystem/SystemPackage/VisitRules")
+const VisitTypes =
+	require("@game/ServerScriptService/Modules/Systems/Social/VisitSystem/SystemPackage/VisitTypes")
 
 const cleanup = Vide.cleanup
 const create = Vide.create
@@ -73,6 +141,8 @@ const source = Vide.source
 const switch = Vide.switch
 
 const SHOP_TAG = "EggShop"
+-- How long after the first Merge press the second one still confirms.
+const MERGE_CONFIRM_SECONDS = 8
 const WHEEL_ACTION = "HotbarScroll"
 const SLOT_KEYS = {
 	Enum.KeyCode.One,
@@ -104,6 +174,11 @@ local function rarityRank(rarity: Rarity): number
 	return table.find(KittenCatalog.Rarities, rarity) or 0
 end
 
+-- Working kittens list first, then the follower, then the resting ones.
+local function jobRank(job: KittenTypes.KittenJob): number
+	return if job == "Working" then 1 elseif job == "Following" then 2 else 3
+end
+
 local function buildItems(data: PlayerData?): { TileItem }
 	if not data then
 		return {}
@@ -128,13 +203,14 @@ local function buildItems(data: PlayerData?): { TileItem }
 				Name = breed.DisplayName,
 				BreedId = breed.Id,
 				Rarity = breed.Rarity,
-				IsWorking = kitten.Job == "Working",
+				Job = kitten.Job,
+				IsFluffier = kitten.IsFluffier == true,
 			})
 		end
 	end
 	table.sort(kittens, function(a, b)
-		if a.IsWorking ~= b.IsWorking then
-			return a.IsWorking
+		if a.Job ~= b.Job then
+			return jobRank(a.Job) < jobRank(b.Job)
 		end
 		const rankA, rankB = rarityRank(a.Rarity), rarityRank(b.Rarity)
 		return if rankA ~= rankB then rankA > rankB else a.Id < b.Id
@@ -158,7 +234,10 @@ local function buildItems(data: PlayerData?): { TileItem }
 			Name = kitten.Name,
 			Color = KittenCatalog.getRarityInfo(kitten.Rarity).Color,
 			Model = KittenModels.get(kitten.BreedId),
-			Badge = if kitten.IsWorking then "Working" else nil,
+			Badge = if kitten.Job ~= "Resting"
+				then kitten.Job :: string
+				elseif kitten.IsFluffier then "Fluffier"
+				else nil,
 		})
 	end
 	return items
@@ -185,10 +264,63 @@ local function getIncomePerSecond(data: PlayerData?): number
 	const cuteness = {}
 	for _, kitten in data.Kittens do
 		if kitten and kitten.Job == "Working" then
-			table.insert(cuteness, KittenCatalog.getCuteness(kitten.BreedId))
+			table.insert(cuteness, KittenCatalog.getCuteness(kitten.BreedId, kitten.IsFluffier))
 		end
 	end
-	return CafeRules.getIncomePerSecond(cuteness)
+	return CafeRules.getIncomePerSecond(
+		cuteness,
+		UpgradeCatalog.getDecorMultiplier(data.DecorLevel)
+	)
+end
+
+local function buildUpgradeRows(data: PlayerData?): { UpgradesPanel.UpgradeRow }
+	const rows = {}
+	if not data then
+		return rows
+	end
+	for _, id in UpgradeCatalog.Order do
+		const info = UpgradeCatalog.getUpgrade(id) :: UpgradeCatalog.UpgradeInfo
+		const level = info.GetLevel(data)
+		table.insert(rows, {
+			Id = id,
+			Name = info.DisplayName,
+			Description = info.Description,
+			Level = level,
+			MaxLevel = info.MaxLevel,
+			Cost = UpgradeCatalog.getCost(info, level),
+		})
+	end
+	return rows
+end
+
+local function buildRobuxRows(data: PlayerData?): { UpgradesPanel.RobuxRow }
+	if not data then
+		return {}
+	end
+	const extraHouse = MonetizationCatalog.ExtraHouse
+	const nursery = MonetizationCatalog.BiggerNursery
+	return {
+		{
+			Id = "ExtraHouse",
+			Name = "+1 Cat House",
+			Description = "Build a cat house right away",
+			Price = extraHouse.Robux,
+			Reason = if data.HouseCount >= MonetizationCatalog.MAX_HOUSES
+				then "All houses built"
+				elseif not MonetizationCatalog.isConfigured(extraHouse.ProductId) then "Coming soon"
+				else nil,
+		},
+		{
+			Id = "BiggerNursery",
+			Name = "Bigger Nursery",
+			Description = `{MonetizationCatalog.BIGGER_NURSERY_HOUSES} more cat houses, forever`,
+			Price = nursery.Robux,
+			Reason = if data.HasBiggerNursery
+				then "Owned"
+				elseif not MonetizationCatalog.isConfigured(nursery.GamePassId) then "Coming soon"
+				else nil,
+		},
+	}
 end
 
 const SHOP_EGGS: { EggShopPanel.EggCard } = {}
@@ -212,6 +344,39 @@ for index = 1, #KittenCatalog.Rarities do
 	})
 end
 
+local function buildWardrobeRows(
+	data: PlayerData?,
+	kitten: KittenTypes.Kitten?
+): { WardrobePanel.Row }
+	const rows = {}
+	if not data then
+		return rows
+	end
+	for _, item in CosmeticCatalog.Items do
+		const isWorn = if item.Kind == "Kitten"
+			then kitten ~= nil and kitten.Cosmetics ~= nil and kitten.Cosmetics[item.Slot] == item.Id
+			else data.CafeLook[item.Slot] == item.Id
+		table.insert(rows, {
+			Id = item.Id,
+			Name = item.DisplayName,
+			Kind = item.Kind,
+			Slot = item.Slot,
+			Swatch = item.Color,
+			State = if isWorn
+				then "Worn"
+				elseif data.OwnedCosmetics[item.Id] then "Owned"
+				else "Locked",
+			CoinPrice = item.CoinPrice,
+			Robux = item.Robux,
+			RobuxReason = if item.Robux
+					and not MonetizationCatalog.isConfigured(item.ProductId)
+				then "Coming soon"
+				else nil,
+		})
+	end
+	return rows
+end
+
 -- Looked up when the shop opens: right after joining, the egg models may
 -- still be arriving.
 local function withModels(cards: { EggShopPanel.EggCard }): { EggShopPanel.EggCard }
@@ -233,6 +398,57 @@ local function invoke(remote: RemoteFunction, ...: any)
 			remote:InvokeServer(table.unpack(arguments, 1, arguments.n))
 		end)
 	end)
+end
+
+-- Puts a cosmetic on, or takes it off, the picked kitten or the cafe.
+local function setWorn(itemId: string, current: Selected?, isWorn: boolean)
+	const item = CosmeticCatalog.getItem(itemId)
+	if not item then
+		return
+	end
+	const wanted = if isWorn then itemId else nil
+	if item.Kind == "Cafe" then
+		invoke(CosmeticsNetwork.EquipCafeCosmetic, item.Slot, wanted)
+		return
+	end
+	const kitten = current and current.Kitten
+	if kitten then
+		invoke(CosmeticsNetwork.EquipKittenCosmetic, kitten.Id, item.Slot, wanted)
+	end
+end
+
+-- The tile for an item in a trade, built from what the server sent.
+local function toTradeTile(view: TradeTypes.ItemView): TileItem
+	if view.Kind == "Egg" then
+		const tier: Rarity = view.Tier or "Common"
+		const info = KittenCatalog.getRarityInfo(tier)
+		return {
+			Id = view.Id,
+			Kind = "Egg",
+			Name = info.DisplayName,
+			Color = info.Color,
+			Model = EggTypes.Eggs:FindFirstChild(tier) :: Model?,
+		}
+	end
+	const breedId = view.BreedId or ""
+	const breed = KittenCatalog.getBreed(breedId)
+	return {
+		Id = view.Id,
+		Kind = "Kitten",
+		Name = if breed then breed.DisplayName else "Kitten",
+		Color = if breed then KittenCatalog.getRarityInfo(breed.Rarity).Color else Theme.SlotFill,
+		Model = KittenModels.get(breedId),
+		Badge = if view.IsFluffier then "Fluffier" else nil,
+	}
+end
+
+-- The ids of the items a trade side offers, kittens first and then eggs.
+local function splitOffer(offered: { TradeTypes.ItemView }): ({ string }, { string })
+	const kittenIds, eggIds = {}, {}
+	for _, item in offered do
+		table.insert(if item.Kind == "Kitten" then kittenIds else eggIds, item.Id)
+	end
+	return kittenIds, eggIds
 end
 
 local function selectSlot(index: number)
@@ -295,11 +511,52 @@ local function getHint(data: PlayerData?, cafe: any, now: number): string?
 	return nil
 end
 
-local function railButton(text: string, order: number, onActivate: () -> ()): TextButton
+local function buildDailyDays(status: DailyRewardRules.Status?): { DailyRewardPanel.Day }
+	const days = {}
+	if not status then
+		return days
+	end
+	for step, reward in DailyRewardCatalog.Rewards do
+		const state: DailyRewardPanel.DayState = if step < status.Step
+			then "Claimed"
+			elseif step > status.Step then "Later"
+			elseif status.Block then "Next"
+			else "Ready"
+		table.insert(days, {
+			Step = step,
+			Reward = if reward.Kind == "Coins"
+				then `{Format.number(reward.Amount)} coins`
+				else EggCatalog.getEgg(reward.Tier).DisplayName,
+			State = state,
+			IsFinal = step == DailyRewardCatalog.CYCLE_LENGTH,
+		})
+	end
+	return days
+end
+
+local function getDailyReason(status: DailyRewardRules.Status?): string?
+	if not status then
+		return "Loading"
+	elseif status.Block == "ClaimedToday" then
+		return `Next reward in {Format.duration(status.SecondsUntilNextDay)}`
+	elseif status.Block == "BagFull" then
+		return "Your bag is full of eggs"
+	end
+	return nil
+end
+
+local function railButton(
+	text: string,
+	order: number,
+	height: () -> number,
+	onActivate: () -> ()
+): TextButton
 	return Button({
 		Name = text,
 		Text = text,
-		Size = UDim2.fromOffset(110, Theme.PrimaryTarget),
+		Size = function()
+			return UDim2.fromOffset(110, height())
+		end,
 		LayoutOrder = order,
 		OnActivate = onActivate,
 	})
@@ -326,6 +583,106 @@ local function app(): ScreenGui
 		end
 	end))
 
+	const dailyStatus = derive(function(): DailyRewardRules.Status?
+		const current = data()
+		return if current then DailyRewardRules.getStatus(current, now()) else nil
+	end)
+
+	const trade = VideCharm.useSignalState(TradeClientService.getTrade)
+	const tradeRequest = VideCharm.useSignalState(TradeClientService.getRequest)
+	const tradeNotice = VideCharm.useSignalState(TradeClientService.getNotice)
+
+	const tradeMine = derive(function(): { TileItem }
+		const view = trade()
+		const offered: { TradeTypes.ItemView } = if view then view.Mine else {}
+		const tiles = {}
+		for _, item in offered do
+			table.insert(tiles, toTradeTile(item))
+		end
+		return tiles
+	end)
+	const tradeTheirs = derive(function(): { TileItem }
+		const view = trade()
+		const offered: { TradeTypes.ItemView } = if view then view.Theirs else {}
+		const tiles = {}
+		for _, item in offered do
+			table.insert(tiles, toTradeTile(item))
+		end
+		return tiles
+	end)
+	-- Only resting kittens and bagged eggs can be offered, and not twice.
+	const tradeBag = derive(function(): { TileItem }
+		const view = trade()
+		const current = data()
+		const bag = {}
+		if not view or not current then
+			return bag
+		end
+		const offered: { [string]: boolean } = {}
+		for _, item in view.Mine do
+			offered[item.Id] = true
+		end
+		for _, item in items() do
+			const kitten = current.Kittens[item.Id]
+			if
+				offered[item.Id]
+				or (item.Kind == "Kitten" and (not kitten or kitten.Job ~= "Resting"))
+			then
+				continue
+			end
+			table.insert(bag, item)
+		end
+		return bag
+	end)
+	const tradeStatus = derive(function(): string
+		const view = trade()
+		if not view then
+			return ""
+		elseif view.CountdownEndsAt then
+			return `Trading in {math.max(1, math.ceil(view.CountdownEndsAt - now()))}...`
+		elseif view.MineAccepted then
+			return `Waiting for {view.PartnerName} to accept.`
+		elseif view.TheirsAccepted then
+			return `{view.PartnerName} accepted. Check the offer, then accept.`
+		end
+		return "Pick what to offer, then accept."
+	end)
+
+	const isMusicMuted = derive(function(): boolean
+		const current = data()
+		return current ~= nil and current.MusicMuted
+	end)
+
+	const visitBoard = VideCharm.useSignalState(VisitClientService.getBoard)
+	const visitNotice = VideCharm.useSignalState(VisitClientService.getNotice)
+	const visitSort = source("Hearts" :: VisitTypes.SortBy)
+	const visitRows = derive(function(): { VisitTypes.BoardRow }
+		const rows = {}
+		for _, row in visitBoard() do
+			if row then
+				table.insert(rows, row)
+			end
+		end
+		return VisitRules.sortRows(rows, visitSort())
+	end)
+
+	-- Six rail buttons stack too tall for a phone held sideways, so they
+	-- shrink to the smallest touch target there.
+	const railHeight = derive(function(): number
+		return if Screen.isTouchLayout() then Theme.MinimumTarget else Theme.PrimaryTarget
+	end)
+
+	-- What the sky says right now, for the weather chip.
+	const skyText = derive(function(): string
+		const time = now()
+		const weather = SkyRules.getWeather(time)
+		const text = `{weather.DisplayName}  {Format.clockTime(SkyRules.getClockTime(time))}`
+		if weather.CustomerMultiplier <= 1 then
+			return text
+		end
+		return `{text}\nCozy: +{math.round((weather.CustomerMultiplier - 1) * 100)}% customers`
+	end)
+
 	const selected = derive(function(): Selected?
 		const id = selectedId()
 		const current = data()
@@ -342,6 +699,18 @@ local function app(): ScreenGui
 		end
 		return nil
 	end)
+
+	local function getRarityName(breedId: string): string
+		const breed = KittenCatalog.getBreed(breedId)
+		return if breed then KittenCatalog.getRarityInfo(breed.Rarity).DisplayName else ""
+	end
+
+	-- The kitten a first Merge press is waiting on, and when it was pressed.
+	const mergeArmed = source(nil :: { Id: string, At: number }?)
+	local function isMergeArmed(kittenId: string): boolean
+		const armed = mergeArmed()
+		return armed ~= nil and armed.Id == kittenId and now() - armed.At < MERGE_CONFIRM_SECONDS
+	end
 
 	const hint = derive(function()
 		return getHint(data(), myCafe(), now())
@@ -385,20 +754,197 @@ local function app(): ScreenGui
 			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
 		}),
 
+		create("TextLabel")({
+			Name = "SkyChip",
+			AutomaticSize = Enum.AutomaticSize.XY,
+			Position = UDim2.new(1, -12, 0, 64),
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundColor3 = Theme.Paper,
+			BackgroundTransparency = 0.1,
+			FontFace = Theme.BodyFont,
+			TextSize = 16,
+			TextColor3 = Theme.Ink,
+			Text = skyText,
+
+			create("UICorner")({ CornerRadius = UDim.new(0, 12) }),
+			create("UIPadding")({
+				PaddingTop = UDim.new(0, 6),
+				PaddingBottom = UDim.new(0, 6),
+				PaddingLeft = UDim.new(0, 12),
+				PaddingRight = UDim.new(0, 12),
+			}),
+		}),
+
+		Button({
+			Name = "MusicToggle",
+			Text = function()
+				return if isMusicMuted() then "Music Off" else "Music On"
+			end,
+			Color = function()
+				return if isMusicMuted() then Theme.Disabled else Theme.Pink
+			end,
+			Size = UDim2.fromOffset(120, Theme.MinimumTarget),
+			Position = UDim2.fromOffset(12, 64),
+			TextSize = 20,
+			OnActivate = function()
+				invoke(MusicNetwork.SetMuted, not isMusicMuted())
+			end,
+		}),
+
+		show(function()
+			return tradeRequest() ~= nil
+		end, function()
+			return create("Frame")({
+				Name = "TradeRequest",
+				Size = UDim2.fromOffset(520, 60),
+				Position = UDim2.new(0.5, 0, 0, 116),
+				AnchorPoint = Vector2.new(0.5, 0),
+				BackgroundColor3 = Theme.Paper,
+
+				create("UICorner")({ CornerRadius = UDim.new(0, 16) }),
+				create("UIStroke")({ Color = Theme.PinkDark, Thickness = 3 }),
+				create("TextLabel")({
+					Name = "Text",
+					Size = UDim2.new(1, -230, 1, 0),
+					Position = UDim2.fromOffset(14, 0),
+					BackgroundTransparency = 1,
+					FontFace = Theme.Font,
+					TextSize = 20,
+					TextColor3 = Theme.Ink,
+					TextWrapped = true,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					Text = function()
+						const request = tradeRequest()
+						return if request then `{request.Name} wants to trade` else ""
+					end,
+				}),
+				Button({
+					Name = "Accept",
+					Text = "Accept",
+					Color = Theme.Green,
+					Size = UDim2.fromOffset(100, Theme.MinimumTarget),
+					Position = UDim2.new(1, -118, 0.5, 0),
+					AnchorPoint = Vector2.new(1, 0.5),
+					TextSize = 20,
+					OnActivate = function()
+						TradeClientService:RespondToRequest(true)
+					end,
+				}),
+				Button({
+					Name = "Decline",
+					Text = "Decline",
+					Color = Theme.Disabled,
+					Size = UDim2.fromOffset(100, Theme.MinimumTarget),
+					Position = UDim2.new(1, -10, 0.5, 0),
+					AnchorPoint = Vector2.new(1, 0.5),
+					TextSize = 20,
+					OnActivate = function()
+						TradeClientService:RespondToRequest(false)
+					end,
+				}),
+			})
+		end),
+
+		create("TextLabel")({
+			Name = "TradeNotice",
+			Size = UDim2.fromOffset(520, 36),
+			Position = UDim2.new(0.5, 0, 0, 184),
+			AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundColor3 = Theme.Paper,
+			BackgroundTransparency = 0.15,
+			FontFace = Theme.Font,
+			TextSize = 20,
+			TextColor3 = Theme.Ink,
+			Text = function()
+				const notice = tradeNotice()
+				return if notice then notice.Text else ""
+			end,
+			Visible = function()
+				return tradeNotice() ~= nil
+			end,
+
+			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		}),
+
+		create("TextLabel")({
+			Name = "VisitNotice",
+			Size = UDim2.fromOffset(520, 36),
+			Position = UDim2.new(0.5, 0, 0, 228),
+			AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundColor3 = Theme.Paper,
+			BackgroundTransparency = 0.15,
+			FontFace = Theme.Font,
+			TextSize = 20,
+			TextColor3 = Theme.Ink,
+			Text = function()
+				const notice = visitNotice()
+				return if notice then notice.Text else ""
+			end,
+			Visible = function()
+				return visitNotice() ~= nil
+			end,
+
+			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		}),
+
 		create("Frame")({
 			Name = "Rail",
-			Size = UDim2.fromOffset(110, 2 * Theme.PrimaryTarget + 10),
+			Size = function()
+				return UDim2.fromOffset(110, 6 * railHeight() + 50)
+			end,
 			Position = UDim2.new(1, -12, 0.45, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
 			BackgroundTransparency = 1,
 
 			create("UIListLayout")({ Padding = UDim.new(0, 10) }),
-			railButton("Shop", 1, function()
+			railButton("Shop", 1, railHeight, function()
 				HudClientService:TogglePanel("Shop")
 			end),
-			railButton("Bag", 2, function()
+			railButton("Bag", 2, railHeight, function()
 				HudClientService:TogglePanel("Backpack")
 			end),
+			railButton("Upgrades", 3, railHeight, function()
+				HudClientService:TogglePanel("Upgrades")
+			end),
+			railButton("Visit", 6, railHeight, function()
+				HudClientService:TogglePanel("Visit")
+			end),
+			railButton("Style", 4, railHeight, function()
+				HudClientService:TogglePanel("Wardrobe")
+			end),
+			create("Frame")({
+				Name = "DailyRail",
+				Size = function()
+					return UDim2.fromOffset(110, railHeight())
+				end,
+				LayoutOrder = 5,
+				BackgroundTransparency = 1,
+
+				railButton("Daily", 1, railHeight, function()
+					HudClientService:TogglePanel("Daily")
+				end),
+				-- Marks a reward waiting to be claimed; the "!" keeps it from
+				-- relying on color alone.
+				create("TextLabel")({
+					Name = "Waiting",
+					Size = UDim2.fromOffset(24, 24),
+					Position = UDim2.new(1, -2, 0, 2),
+					AnchorPoint = Vector2.new(1, 0),
+					ZIndex = 2,
+					BackgroundColor3 = Theme.Coin,
+					FontFace = Theme.Font,
+					TextSize = 18,
+					TextColor3 = Theme.Ink,
+					Text = "!",
+					Visible = function()
+						const status = dailyStatus()
+						return status ~= nil and status.Block == nil
+					end,
+
+					create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+					create("UIStroke")({ Color = Theme.CoinDark, Thickness = 2 }),
+				}),
+			}),
 		}),
 
 		ItemActionBar({
@@ -415,6 +961,10 @@ local function app(): ScreenGui
 				if not breed then
 					return nil
 				end
+				-- A Fluffier title is longer, so its rarity moves to the hint.
+				if kitten.IsFluffier then
+					return `Fluffier {breed.DisplayName}`
+				end
 				return `{breed.DisplayName} ({KittenCatalog.getRarityInfo(breed.Rarity).DisplayName})`
 			end,
 			Hint = function()
@@ -427,42 +977,84 @@ local function app(): ScreenGui
 						then "Walk to an empty cat house and tap Place egg."
 						else "Walk to an empty cat house and press E."
 				end
-				return if (current.Kitten :: any).Job == "Working"
+				const kitten = current.Kitten :: any
+				if isMergeArmed(kitten.Id) then
+					return "Uses up 2 more kittens."
+				end
+				return if kitten.Job == "Working"
 					then "Working in your cafe."
+					elseif kitten.Job == "Following" then "Following you around."
+					elseif kitten.IsFluffier then `{getRarityName(kitten.BreedId)}, 50% cuter.`
 					else "Resting at home."
 			end,
-			ActionText = function()
-				const current = selected()
-				if not current or not current.Kitten then
-					return nil
-				end
-				return if current.Kitten.Job == "Working" then "Rest" else "Put to work"
-			end,
-			DisabledReason = function()
-				const current = selected()
-				const owner = data()
-				if not current or not current.Kitten or not owner then
-					return nil
-				end
-				if current.Kitten.Job == "Working" then
-					return nil
-				end
-				const working = countWorking(owner)
-				return if working >= owner.CafeSpotCount
-					then `Cafe is full ({working}/{owner.CafeSpotCount})`
-					else nil
-			end,
-			OnAction = function()
+			Actions = function()
 				const current = selected()
 				const kitten = current and current.Kitten
-				if not kitten then
-					return
+				const owner = data()
+				if not kitten or not owner then
+					return {}
 				end
+				const kittenId = kitten.Id
 				if kitten.Job == "Working" then
-					invoke(CafeNetwork.UnassignKitten, kitten.Id)
-				else
-					invoke(CafeNetwork.AssignKitten, kitten.Id)
+					return {
+						{
+							Text = "Rest",
+							OnActivate = function()
+								invoke(CafeNetwork.UnassignKitten, kittenId)
+							end,
+						},
+					}
+				elseif kitten.Job == "Following" then
+					return {
+						{
+							Text = "Unfollow",
+							OnActivate = function()
+								invoke(CompanionNetwork.UnfollowKitten, kittenId)
+							end,
+						},
+					}
 				end
+
+				const actions: { ItemActionBar.Action } = {}
+				if not kitten.IsFluffier then
+					const matching = #KittenMerge.getDonors(owner.Kittens, kittenId) + 1
+					const armed = isMergeArmed(kittenId)
+					table.insert(actions, {
+						Text = if armed
+							then "Confirm"
+							else `Merge {math.min(matching, KittenMerge.MERGE_COUNT)}/{KittenMerge.MERGE_COUNT}`,
+						Color = Theme.CoinDark,
+						DisabledReason = if matching >= KittenMerge.MERGE_COUNT
+							then nil
+							else `Merging needs {KittenMerge.MERGE_COUNT} of the same kitten, resting`,
+						OnActivate = function()
+							if armed then
+								mergeArmed(nil)
+								invoke(KittenNetwork.MergeKittens, kittenId)
+							else
+								mergeArmed({ Id = kittenId, At = now() })
+							end
+						end,
+					})
+				end
+				table.insert(actions, {
+					Text = "Follow me",
+					Color = Theme.Green,
+					OnActivate = function()
+						invoke(CompanionNetwork.FollowKitten, kittenId)
+					end,
+				})
+				const working = countWorking(owner)
+				table.insert(actions, {
+					Text = "Put to work",
+					DisabledReason = if working >= owner.CafeSpotCount
+						then `Cafe is full ({working}/{owner.CafeSpotCount})`
+						else nil,
+					OnActivate = function()
+						invoke(CafeNetwork.AssignKitten, kittenId)
+					end,
+				})
+				return actions
 			end,
 			Position = function()
 				const slot = if Screen.isTouchLayout() then 50 else 60
@@ -517,6 +1109,124 @@ local function app(): ScreenGui
 					Viewport = Screen.viewport,
 				})
 			end,
+			Daily = function()
+				return DailyRewardPanel({
+					Days = function()
+						return buildDailyDays(dailyStatus())
+					end,
+					Reason = function()
+						return getDailyReason(dailyStatus())
+					end,
+					OnClaim = function()
+						invoke(DailyRewardNetwork.Claim)
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
+			Upgrades = function()
+				return UpgradesPanel({
+					Rows = function()
+						return buildUpgradeRows(data())
+					end,
+					Coins = function()
+						const current = data()
+						return if current then current.Coins else 0
+					end,
+					OnBuy = function(upgradeId)
+						invoke(UpgradeNetwork.BuyUpgrade, upgradeId)
+					end,
+					RobuxRows = function()
+						return buildRobuxRows(data())
+					end,
+					OnBuyRobux = function(productId)
+						if productId == "ExtraHouse" then
+							invoke(MonetizationNetwork.RequestExtraHouse)
+						elseif productId == "BiggerNursery" then
+							invoke(MonetizationNetwork.RequestBiggerNursery)
+						end
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
+			Wardrobe = function()
+				return WardrobePanel({
+					Rows = function()
+						const current = selected()
+						return buildWardrobeRows(data(), current and current.Kitten)
+					end,
+					Coins = function()
+						const current = data()
+						return if current then current.Coins else 0
+					end,
+					KittenName = function()
+						const current = selected()
+						const kitten = current and current.Kitten
+						const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+						return if breed then breed.DisplayName else nil
+					end,
+					OnBuy = function(itemId)
+						invoke(CosmeticsNetwork.BuyCosmetic, itemId)
+					end,
+					OnBuyRobux = function(itemId)
+						invoke(CosmeticsNetwork.BuyCosmeticWithRobux, itemId)
+					end,
+					OnWear = function(itemId)
+						setWorn(itemId, selected(), true)
+					end,
+					OnTakeOff = function(itemId)
+						setWorn(itemId, selected(), false)
+					end,
+					FurKitten = function()
+						const current = selected()
+						const kitten = current and current.Kitten
+						const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+						if
+							kitten
+							and breed
+							and KittenCatalog.getRarityInfo(breed.Rarity).IsRainbow
+						then
+							return { Id = kitten.Id, Name = breed.DisplayName }
+						end
+						return nil
+					end,
+					FurStyleOf = function(kittenId)
+						const current = data()
+						const kitten = current and current.Kittens[kittenId]
+						return (kitten and FurStyle.decode(kitten.Fur)) or FurStyle.getDefault()
+					end,
+					OnApplyFur = function(kittenId, colors, speed)
+						invoke(CosmeticsNetwork.SetFurStyle, kittenId, colors, speed)
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
+			Visit = function()
+				return VisitPanel({
+					Rows = visitRows,
+					SortBy = visitSort,
+					OnSortBy = function(sortBy)
+						visitSort(sortBy)
+					end,
+					MyUserId = Players.LocalPlayer.UserId,
+					OnVisit = function(userId)
+						VisitClientService:VisitPlayer(userId)
+						HudClientService:OpenPanel(nil)
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
 			Backpack = function()
 				return BackpackPanel({
 					Items = items,
@@ -531,6 +1241,63 @@ local function app(): ScreenGui
 				})
 			end,
 		}),
+
+		show(function()
+			return trade() ~= nil
+		end, function()
+			return TradePanel({
+				PartnerName = function()
+					const view = trade()
+					return if view then view.PartnerName else ""
+				end,
+				Mine = tradeMine,
+				Theirs = tradeTheirs,
+				Bag = tradeBag,
+				MineAccepted = function()
+					const view = trade()
+					return view ~= nil and view.MineAccepted
+				end,
+				TheirsAccepted = function()
+					const view = trade()
+					return view ~= nil and view.TheirsAccepted
+				end,
+				Status = tradeStatus,
+				OnOffer = function(itemId)
+					const view = trade()
+					const current = data()
+					if not view or not current or #view.Mine >= TradeRules.MAX_ITEMS_PER_SIDE then
+						return
+					end
+					const kittenIds, eggIds = splitOffer(view.Mine)
+					table.insert(if current.Kittens[itemId] then kittenIds else eggIds, itemId)
+					TradeClientService:SetOffer(kittenIds, eggIds)
+				end,
+				OnTakeBack = function(itemId)
+					const view = trade()
+					if not view then
+						return
+					end
+					const kept = {}
+					for _, item in view.Mine do
+						if item.Id ~= itemId then
+							table.insert(kept, item)
+						end
+					end
+					const kittenIds, eggIds = splitOffer(kept)
+					TradeClientService:SetOffer(kittenIds, eggIds)
+				end,
+				OnToggleAccept = function()
+					const view = trade()
+					if view then
+						TradeClientService:SetAccepted(not view.MineAccepted)
+					end
+				end,
+				OnClose = function()
+					TradeClientService:Cancel()
+				end,
+				Viewport = Screen.viewport,
+			})
+		end),
 
 		show(offlinePay, function(pay)
 			const current = pay() :: OfflinePay

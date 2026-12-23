@@ -1,5 +1,6 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
 const RunService = game:GetService("RunService")
 const TweenService = game:GetService("TweenService")
 
@@ -13,6 +14,15 @@ const CafeRoute =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeRoute")
 const CafeTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeTypes")
+const FluffierLook = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/FluffierLook"
+)
+const KittenAccessories = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/KittenAccessories"
+)
+const KittenLifeCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/KittenLifeSystem/SystemPackage/KittenLifeCatalog"
+)
 const KittenModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
 )
@@ -24,6 +34,9 @@ const ModelAssetSharedService = require(
 )
 const PlotClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotClientService"
+)
+const RainbowClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/RainbowClientService"
 )
 
 const HOP_HEIGHT = 0.45
@@ -72,6 +85,8 @@ type Walker = {
 	Limbs: { Limb },
 	Tray: Model?,
 	Bubble: TextLabel?,
+	-- The cosmetics drawn on the model, so a change redraws them.
+	LookKey: string,
 }
 
 type PlotView = {
@@ -141,7 +156,25 @@ local function newWalker(template: Model, folder: Folder, start: Vector3): Walke
 		Position = start,
 		Phase = math.random() * math.pi * 2,
 		Limbs = limbs,
+		LookKey = "",
 	}
+end
+
+local function wearCosmetics(walker: Walker, worn: { [string]: string }?)
+	const parts = {}
+	if worn then
+		for slot, itemId in worn do
+			table.insert(parts, `{slot}={itemId}`)
+		end
+	end
+	table.sort(parts)
+	const key = table.concat(parts, ",")
+	if walker.LookKey == key then
+		return
+	end
+	walker.LookKey = key
+	KittenAccessories.clear(walker.Model)
+	KittenAccessories.attach(walker.Model, worn)
 end
 
 -- Swings the walker's limbs for a stride at that time, or rests them for nil.
@@ -303,10 +336,18 @@ local function renderKittens(view: PlotView, state: CafeState, now: number)
 		if not walker then
 			const template = KittenModels.get(job.BreedId) or KittenTypes.Models:GetChildren()[1]
 			const created = newWalker(template :: Model, view.Folder, start)
+			-- Set before the tag, so systems reacting to the tag can tell whose
+			-- kitten it is.
+			created.Model:SetAttribute("CafeOwnerId", state.OwnerUserId)
+			created.Model:SetAttribute("CafeKittenId", id)
+			CollectionService:AddTag(created.Model, KittenLifeCatalog.KITTEN_TAG)
 			view.Kittens[id] = created
 			walker = created
 		end
 		const current = walker :: Walker
+		wearCosmetics(current, state.KittenLooks[id])
+		RainbowClientService:SetStyle(current.Model, state.KittenFurs[id])
+		FluffierLook.apply(current.Model, state.KittenFluffy[id] == true)
 		const alpha = advance(
 			current,
 			`{job.State}@{job.StartedAt}`,
@@ -316,6 +357,10 @@ local function renderKittens(view: PlotView, state: CafeState, now: number)
 			now
 		)
 		const isWalking = alpha < 1 and (finish - current.From).Magnitude > 0.05
+		current.Model:SetAttribute(
+			KittenLifeCatalog.IDLE_ATTRIBUTE,
+			not isWalking and job.State ~= "Preparing"
+		)
 
 		local lift = 0
 		if isWalking then

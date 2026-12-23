@@ -2,7 +2,7 @@
 
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "UltraLegendary"
 
-export type KittenJob = "Resting" | "Working"
+export type KittenJob = "Resting" | "Working" | "Following"
 
 export type Breed = {
 	Id: string,
@@ -31,6 +31,13 @@ export type Kitten = {
 	Id: string,
 	BreedId: string,
 	Job: KittenJob,
+	-- The cosmetic worn in each kitten slot, by slot name.
+	Cosmetics: { [string]: string }?,
+	-- An Ultra Legendary kitten's fur style, encoded by FurStyle; nil is the
+	-- default rainbow.
+	Fur: string?,
+	-- Made by merging three of the same kitten: bigger, and cuter.
+	IsFluffier: boolean?,
 }
 
 local Module = {}
