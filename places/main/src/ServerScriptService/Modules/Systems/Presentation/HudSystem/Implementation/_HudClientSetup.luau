@@ -1483,6 +1483,7 @@ local function app(): ScreenGui
 			return HatchReveal({
 				Reveal = current,
 				ReducedMotion = GuiService.ReducedMotionEnabled,
+				Viewport = Screen.viewport,
 				OnClose = function()
 					setReveal(nil)
 					if revealedKittenId then
@@ -1555,6 +1556,10 @@ function Module:Init()
 			RarityName = info.DisplayName,
 			Tier = rarityRank(breed.Rarity),
 			Color = info.Color,
+			KittenModel = KittenModels.get(breedId),
+			EggModel = EggTypes.Eggs:FindFirstChild(breed.Rarity) :: Model?,
+			Cuteness = KittenCatalog.getCuteness(breedId),
+			WorkSpeed = KittenCatalog.getWorkSpeed(breedId),
 		})
 	end)
 	CurrencyNetwork.OfflinePay.OnClientEvent:Connect(function(coins, secondsAway)
