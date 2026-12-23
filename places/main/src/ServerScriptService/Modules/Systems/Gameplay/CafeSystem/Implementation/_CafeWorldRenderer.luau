@@ -1,5 +1,6 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
 const RunService = game:GetService("RunService")
 const TweenService = game:GetService("TweenService")
 
@@ -18,6 +19,9 @@ const FluffierLook = require(
 )
 const KittenAccessories = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/KittenAccessories"
+)
+const KittenLifeCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/KittenLifeSystem/SystemPackage/KittenLifeCatalog"
 )
 const KittenModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
@@ -332,6 +336,7 @@ local function renderKittens(view: PlotView, state: CafeState, now: number)
 		if not walker then
 			const template = KittenModels.get(job.BreedId) or KittenTypes.Models:GetChildren()[1]
 			const created = newWalker(template :: Model, view.Folder, start)
+			CollectionService:AddTag(created.Model, KittenLifeCatalog.KITTEN_TAG)
 			view.Kittens[id] = created
 			walker = created
 		end
@@ -348,6 +353,10 @@ local function renderKittens(view: PlotView, state: CafeState, now: number)
 			now
 		)
 		const isWalking = alpha < 1 and (finish - current.From).Magnitude > 0.05
+		current.Model:SetAttribute(
+			KittenLifeCatalog.IDLE_ATTRIBUTE,
+			not isWalking and job.State ~= "Preparing"
+		)
 
 		local lift = 0
 		if isWalking then

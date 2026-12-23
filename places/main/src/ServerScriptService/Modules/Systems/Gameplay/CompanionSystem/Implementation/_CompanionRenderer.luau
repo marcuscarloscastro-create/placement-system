@@ -1,5 +1,6 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
@@ -11,6 +12,9 @@ const KittenAccessories = require(
 )
 const FluffierLook = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/FluffierLook"
+)
+const KittenLifeCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/KittenLifeSystem/SystemPackage/KittenLifeCatalog"
 )
 const KittenModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
@@ -111,6 +115,7 @@ local function createCompanion(breedId: string, position: Vector3): Companion?
 	const model = prepareModel(template :: Model)
 	model:PivotTo(CFrame.new(position))
 	model.Parent = folder
+	CollectionService:AddTag(model, KittenLifeCatalog.KITTEN_TAG)
 	return {
 		Model = model,
 		BreedId = breedId,
@@ -170,6 +175,7 @@ local function updatePlayer(player: Player, deltaTime: number, now: number)
 		current.Rotation = current.Rotation:Lerp(wanted, 1 - math.exp(-TURN_RATE * deltaTime))
 	end
 	current.Position = nextPosition
+	current.Model:SetAttribute(KittenLifeCatalog.IDLE_ATTRIBUTE, not isMoving)
 
 	local lift = 0
 	if isMoving then
