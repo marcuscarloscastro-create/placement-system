@@ -38,6 +38,8 @@ export type Kitten = {
 	Fur: string?,
 	-- Made by merging three of the same kitten: bigger, and cuter.
 	IsFluffier: boolean?,
+	-- The name the player gave it, already filtered; nil shows the breed's name.
+	Nickname: string?,
 }
 
 local Module = {}

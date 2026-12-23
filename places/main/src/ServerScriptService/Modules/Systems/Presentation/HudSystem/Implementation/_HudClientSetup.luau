@@ -26,6 +26,7 @@ const ItemActionBar =
 const ItemTile = require("@game/ServerScriptService/Modules/Interface/Components/ItemTile")
 const OfflinePayPopup =
 	require("@game/ServerScriptService/Modules/Interface/Components/OfflinePayPopup")
+const RenamePanel = require("@game/ServerScriptService/Modules/Interface/Components/RenamePanel")
 const Screen = require("@game/ServerScriptService/Modules/Interface/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
 const TradePanel = require("@game/ServerScriptService/Modules/Interface/Components/TradePanel")
@@ -88,6 +89,9 @@ const KittenMerge = require(
 const KittenModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
 )
+const KittenNameRules = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenNameRules"
+)
 const KittenNetwork = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenNetwork"
 )
@@ -139,6 +143,7 @@ const mount = Vide.mount
 const show = Vide.show
 const source = Vide.source
 const switch = Vide.switch
+const untrack = Vide.untrack
 
 const SHOP_TAG = "EggShop"
 const RAIL_BUTTON_WIDTH = 110
@@ -207,7 +212,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 		if kitten and breed then
 			table.insert(kittens, {
 				Id = id,
-				Name = breed.DisplayName,
+				Name = kitten.Nickname or breed.DisplayName,
 				BreedId = breed.Id,
 				Rarity = breed.Rarity,
 				Job = kitten.Job,
@@ -789,6 +794,33 @@ local function app(): ScreenGui
 		return if breed then KittenCatalog.getRarityInfo(breed.Rarity).DisplayName else ""
 	end
 
+	-- The kitten being renamed, whether the server is checking a name, and why
+	-- the last name was refused.
+	const renameTarget = source(nil :: string?)
+	const renameBusy = source(false)
+	const renameMessage = source(nil :: string?)
+
+	local function requestRename(kittenId: string, name: string)
+		if renameBusy() then
+			return
+		end
+		renameBusy(true)
+		renameMessage(nil)
+		task.spawn(function()
+			const reached, accepted, text = pcall(function()
+				return KittenNetwork.RenameKitten:InvokeServer(kittenId, name)
+			end)
+			renameBusy(false)
+			if reached and accepted then
+				HudClientService:OpenPanel(nil)
+			elseif reached then
+				renameMessage(if typeof(text) == "string" then text else "That name didn't work.")
+			else
+				renameMessage("Couldn't reach the server. Try again.")
+			end
+		end)
+	end
+
 	-- The kitten a first Merge press is waiting on, and when it was pressed.
 	const mergeArmed = source(nil :: { Id: string, At: number }?)
 	local function isMergeArmed(kittenId: string): boolean
@@ -1100,6 +1132,9 @@ local function app(): ScreenGui
 				if not breed then
 					return nil
 				end
+				if kitten.Nickname then
+					return kitten.Nickname
+				end
 				-- A Fluffier title is longer, so its rarity moves to the hint.
 				if kitten.IsFluffier then
 					return `Fluffier {breed.DisplayName}`
@@ -1119,6 +1154,17 @@ local function app(): ScreenGui
 				const kitten = current.Kitten :: any
 				if isMergeArmed(kitten.Id) then
 					return "Uses up 2 more kittens."
+				end
+				if kitten.Nickname then
+					const breed = KittenCatalog.getBreed(kitten.BreedId)
+					const kind = `{if kitten.IsFluffier then "Fluffier " else ""}{if breed
+						then breed.DisplayName
+						else ""}`
+					return `{kind}, {getRarityName(kitten.BreedId)}. {if kitten.Job
+							== "Working"
+						then "Working"
+						elseif kitten.Job == "Following" then "Following"
+						else "Resting"}.`
 				end
 				return if kitten.Job == "Working"
 					then "Working in your cafe."
@@ -1194,6 +1240,19 @@ local function app(): ScreenGui
 					end,
 				})
 				return actions
+			end,
+			CanRename = function()
+				const current = selected()
+				return current ~= nil and current.Kitten ~= nil
+			end,
+			OnRename = function()
+				const current = selected()
+				const kitten = current and current.Kitten
+				if kitten then
+					renameTarget(kitten.Id)
+					renameMessage(nil)
+					HudClientService:OpenPanel("Rename")
+				end
 			end,
 			Position = function()
 				const slot = hotbarSlot()
@@ -1307,7 +1366,9 @@ local function app(): ScreenGui
 						const current = selected()
 						const kitten = current and current.Kitten
 						const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
-						return if breed then breed.DisplayName else nil
+						return if kitten and breed
+							then kitten.Nickname or breed.DisplayName
+							else nil
 					end,
 					Kitten = function()
 						const current = selected()
@@ -1319,7 +1380,7 @@ local function app(): ScreenGui
 						return {
 							Key = kitten.Id,
 							Model = KittenModels.get(kitten.BreedId),
-							Name = breed.DisplayName,
+							Name = kitten.Nickname or breed.DisplayName,
 						}
 					end,
 					KittenWorn = function()
@@ -1356,7 +1417,7 @@ local function app(): ScreenGui
 							and breed
 							and KittenCatalog.getRarityInfo(breed.Rarity).IsRainbow
 						then
-							return { Id = kitten.Id, Name = breed.DisplayName }
+							return { Id = kitten.Id, Name = kitten.Nickname or breed.DisplayName }
 						end
 						return nil
 					end,
@@ -1373,6 +1434,32 @@ local function app(): ScreenGui
 					end,
 					Viewport = Screen.viewport,
 				})
+			end,
+			Rename = function()
+				return untrack(function()
+					const kittenId = renameTarget() or ""
+					const current = data()
+					const kitten = current and current.Kittens[kittenId]
+					const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+					return RenamePanel({
+						Breed = if breed then breed.DisplayName else "Kitten",
+						Model = if kitten then KittenModels.get(kitten.BreedId) else nil,
+						Color = if breed
+							then KittenCatalog.getRarityInfo(breed.Rarity).Color
+							else Theme.SlotFill,
+						Initial = if kitten then kitten.Nickname or "" else "",
+						MaxLength = KittenNameRules.MAX_LENGTH,
+						Message = renameMessage,
+						IsBusy = renameBusy,
+						OnSave = function(name)
+							requestRename(kittenId, name)
+						end,
+						OnClose = function()
+							HudClientService:OpenPanel(nil)
+						end,
+						Viewport = Screen.viewport,
+					})
+				end)
 			end,
 			Visit = function()
 				return VisitPanel({

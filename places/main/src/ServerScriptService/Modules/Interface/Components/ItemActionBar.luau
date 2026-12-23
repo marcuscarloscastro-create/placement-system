@@ -24,11 +24,15 @@ export type Props = {
 	-- The buttons, left to right; the last is the main one. An item with no
 	-- action has none.
 	Actions: () -> { Action },
+	-- Shows a small Rename button by the title while it returns true.
+	CanRename: (() -> boolean)?,
+	OnRename: (() -> ())?,
 	Position: (UDim2 | () -> UDim2)?,
 	AnchorPoint: Vector2?,
 }
 
-const TEXT_WIDTH = 230
+const TEXT_WIDTH = 260
+const RENAME_WIDTH = 72
 const BUTTON_WIDTH = 132
 const BUTTON_GAP = 8
 const BAR_PADDING = 22
@@ -37,6 +41,10 @@ return function(props: Props): Frame
 	local function buttonsWidth(): number
 		const count = #props.Actions()
 		return if count == 0 then 0 else count * (BUTTON_WIDTH + BUTTON_GAP) - BUTTON_GAP
+	end
+
+	local function canRename(): boolean
+		return props.OnRename ~= nil and (props.CanRename == nil or props.CanRename())
 	end
 
 	-- The first action that can't run says why on the hint line.
@@ -74,7 +82,12 @@ return function(props: Props): Frame
 		}),
 		create("TextLabel")({
 			Name = "Title",
-			Size = UDim2.fromOffset(TEXT_WIDTH - 14, 30),
+			Size = function()
+				return UDim2.fromOffset(
+					TEXT_WIDTH - 14 - if canRename() then RENAME_WIDTH + 6 else 0,
+					30
+				)
+			end,
 			Position = UDim2.fromOffset(0, 6),
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
@@ -85,6 +98,31 @@ return function(props: Props): Frame
 			Text = function()
 				return props.Title() or ""
 			end,
+		}),
+		create("TextButton")({
+			Name = "Rename",
+			Size = UDim2.fromOffset(RENAME_WIDTH, 28),
+			Position = UDim2.fromOffset(TEXT_WIDTH - 14 - RENAME_WIDTH, 6),
+			BackgroundColor3 = Theme.PaperShade,
+			FontFace = Theme.BodyFont,
+			TextSize = 14,
+			TextColor3 = Theme.Ink,
+			Text = "Rename",
+			Selectable = true,
+			Visible = canRename,
+
+			Activated = function()
+				if props.OnRename then
+					props.OnRename()
+				end
+			end,
+
+			create("UICorner")({ CornerRadius = UDim.new(0, 10) }),
+			create("UIStroke")({
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Color = Theme.PinkDark,
+				Thickness = 1.5,
+			}),
 		}),
 		create("TextLabel")({
 			Name = "Hint",

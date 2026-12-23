@@ -17,6 +17,8 @@ const CONTROLS = {
 	-- Fewer than 3 matching kittens disables Merge and shows why.
 	CanMerge = UILabs.Ordered(true, 3),
 	LongName = UILabs.Ordered(false, 4),
+	-- Shows the Rename button by the title of a kitten.
+	CanRename = UILabs.Ordered(true, 5),
 }
 
 type StoryProps = {
@@ -25,6 +27,7 @@ type StoryProps = {
 		IsCafeFull: () -> boolean,
 		CanMerge: () -> boolean,
 		LongName: () -> boolean,
+		CanRename: () -> boolean,
 	},
 	target: Frame,
 }
@@ -85,6 +88,12 @@ local function story(props: StoryProps)
 					OnActivate = onPress,
 				},
 			}
+		end,
+		CanRename = function()
+			return controls.CanRename() and controls.Item() ~= "Egg"
+		end,
+		OnRename = function()
+			print("Rename pressed")
 		end,
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
