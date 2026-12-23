@@ -31,6 +31,8 @@ export type Kitten = {
 	Id: string,
 	BreedId: string,
 	Job: KittenJob,
+	-- The cosmetic worn in each kitten slot, by slot name.
+	Cosmetics: { [string]: string }?,
 }
 
 local Module = {}

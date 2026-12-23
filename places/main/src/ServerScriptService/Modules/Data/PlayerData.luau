@@ -27,6 +27,10 @@ export type PlayerData = {
 	PurchaseIds: { [string]: number },
 	-- Whether the Bigger Nursery gamepass bonus has been given.
 	HasBiggerNursery: boolean,
+	-- Cosmetic ids the player owns.
+	OwnedCosmetics: { [string]: boolean },
+	-- The cafe cosmetic worn in each cafe slot, by slot name.
+	CafeLook: { [string]: string },
 	-- Unix seconds when the player last left, or 0 before their first visit.
 	LastOnline: number,
 	HasStarted: boolean,
@@ -51,6 +55,8 @@ function Module.new(): PlayerData
 		NextId = 1,
 		PurchaseIds = {},
 		HasBiggerNursery = false,
+		OwnedCosmetics = {},
+		CafeLook = {},
 		LastOnline = 0,
 		HasStarted = false,
 		TutorialStep = 0,

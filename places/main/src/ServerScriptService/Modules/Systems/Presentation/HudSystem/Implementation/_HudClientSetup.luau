@@ -27,6 +27,8 @@ const Screen = require("@game/ServerScriptService/Modules/Interface/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
 const UpgradesPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/UpgradesPanel")
+const WardrobePanel =
+	require("@game/ServerScriptService/Modules/Interface/Components/WardrobePanel")
 
 const CafeClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeClientService"
@@ -36,6 +38,12 @@ const CafeNetwork = require(
 )
 const CafeRules =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeRules")
+const CosmeticCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticCatalog"
+)
+const CosmeticsNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticsNetwork"
+)
 const CurrencyNetwork = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CurrencySystem/SystemPackage/CurrencyNetwork"
 )
@@ -279,6 +287,39 @@ for index = 1, #KittenCatalog.Rarities do
 	})
 end
 
+local function buildWardrobeRows(
+	data: PlayerData?,
+	kitten: KittenTypes.Kitten?
+): { WardrobePanel.Row }
+	const rows = {}
+	if not data then
+		return rows
+	end
+	for _, item in CosmeticCatalog.Items do
+		const isWorn = if item.Kind == "Kitten"
+			then kitten ~= nil and kitten.Cosmetics ~= nil and kitten.Cosmetics[item.Slot] == item.Id
+			else data.CafeLook[item.Slot] == item.Id
+		table.insert(rows, {
+			Id = item.Id,
+			Name = item.DisplayName,
+			Kind = item.Kind,
+			Slot = item.Slot,
+			Swatch = item.Color,
+			State = if isWorn
+				then "Worn"
+				elseif data.OwnedCosmetics[item.Id] then "Owned"
+				else "Locked",
+			CoinPrice = item.CoinPrice,
+			Robux = item.Robux,
+			RobuxReason = if item.Robux
+					and not MonetizationCatalog.isConfigured(item.ProductId)
+				then "Coming soon"
+				else nil,
+		})
+	end
+	return rows
+end
+
 -- Looked up when the shop opens: right after joining, the egg models may
 -- still be arriving.
 local function withModels(cards: { EggShopPanel.EggCard }): { EggShopPanel.EggCard }
@@ -300,6 +341,23 @@ local function invoke(remote: RemoteFunction, ...: any)
 			remote:InvokeServer(table.unpack(arguments, 1, arguments.n))
 		end)
 	end)
+end
+
+-- Puts a cosmetic on, or takes it off, the picked kitten or the cafe.
+local function setWorn(itemId: string, current: Selected?, isWorn: boolean)
+	const item = CosmeticCatalog.getItem(itemId)
+	if not item then
+		return
+	end
+	const wanted = if isWorn then itemId else nil
+	if item.Kind == "Cafe" then
+		invoke(CosmeticsNetwork.EquipCafeCosmetic, item.Slot, wanted)
+		return
+	end
+	const kitten = current and current.Kitten
+	if kitten then
+		invoke(CosmeticsNetwork.EquipKittenCosmetic, kitten.Id, item.Slot, wanted)
+	end
 end
 
 local function selectSlot(index: number)
@@ -454,7 +512,7 @@ local function app(): ScreenGui
 
 		create("Frame")({
 			Name = "Rail",
-			Size = UDim2.fromOffset(110, 3 * Theme.PrimaryTarget + 20),
+			Size = UDim2.fromOffset(110, 4 * Theme.PrimaryTarget + 30),
 			Position = UDim2.new(1, -12, 0.45, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
 			BackgroundTransparency = 1,
@@ -468,6 +526,9 @@ local function app(): ScreenGui
 			end),
 			railButton("Upgrades", 3, function()
 				HudClientService:TogglePanel("Upgrades")
+			end),
+			railButton("Style", 4, function()
+				HudClientService:TogglePanel("Wardrobe")
 			end),
 		}),
 
@@ -608,6 +669,40 @@ local function app(): ScreenGui
 						elseif productId == "BiggerNursery" then
 							invoke(MonetizationNetwork.RequestBiggerNursery)
 						end
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
+			Wardrobe = function()
+				return WardrobePanel({
+					Rows = function()
+						const current = selected()
+						return buildWardrobeRows(data(), current and current.Kitten)
+					end,
+					Coins = function()
+						const current = data()
+						return if current then current.Coins else 0
+					end,
+					KittenName = function()
+						const current = selected()
+						const kitten = current and current.Kitten
+						const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+						return if breed then breed.DisplayName else nil
+					end,
+					OnBuy = function(itemId)
+						invoke(CosmeticsNetwork.BuyCosmetic, itemId)
+					end,
+					OnBuyRobux = function(itemId)
+						invoke(CosmeticsNetwork.BuyCosmeticWithRobux, itemId)
+					end,
+					OnWear = function(itemId)
+						setWorn(itemId, selected(), true)
+					end,
+					OnTakeOff = function(itemId)
+						setWorn(itemId, selected(), false)
 					end,
 					OnClose = function()
 						HudClientService:OpenPanel(nil)

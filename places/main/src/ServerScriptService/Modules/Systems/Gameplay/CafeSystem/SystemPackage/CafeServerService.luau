@@ -46,6 +46,9 @@ type OpenCafe = {
 	-- The owner's Houses table the views were last built from.
 	HousesSource: { [string]: any }?,
 	HouseViews: { [string]: CafeTypes.HouseView? },
+	-- The owner's Kittens table the kitten looks were last built from.
+	KittensSource: { [string]: any }?,
+	KittenLooks: { [string]: { [string]: string }? },
 }
 
 local Module = setmetatable({}, CafeSharedService)
@@ -154,6 +157,7 @@ function Module:OpenCafe(owner: Player, plotNumber: number, geometry: CafeTypes.
 		Owner = owner,
 		Simulation = CafeSimulation.new(geometry, STARTING_SEATS, workspace:GetServerTimeNow()),
 		HouseViews = {},
+		KittenLooks = {},
 	}
 end
 
@@ -172,6 +176,16 @@ local function buildHouseViews(houses: { [string]: any }): { [string]: CafeTypes
 		}
 	end
 	return views
+end
+
+local function buildKittenLooks(data: PlayerData): { [string]: { [string]: string }? }
+	const looks = {}
+	for id, kitten in data.Kittens do
+		if kitten and kitten.Job == "Working" and kitten.Cosmetics and next(kitten.Cosmetics) then
+			looks[id] = kitten.Cosmetics
+		end
+	end
+	return looks
 end
 
 local function getWorkers(data: PlayerData): { CafeSimulation.Worker }
@@ -207,12 +221,18 @@ local function stepCafe(plotNumber: number, cafe: OpenCafe, now: number)
 		cafe.HousesSource = data.Houses
 		cafe.HouseViews = buildHouseViews(data.Houses)
 	end
+	if cafe.KittensSource ~= data.Kittens then
+		cafe.KittensSource = data.Kittens
+		cafe.KittenLooks = buildKittenLooks(data)
+	end
 	const state: CafeState = {
 		OwnerUserId = cafe.Owner.UserId,
 		HouseCount = data.HouseCount,
 		Houses = cafe.HouseViews,
 		Customers = cafe.Simulation:GetCustomers(),
 		Kittens = cafe.Simulation:GetKittens(),
+		KittenLooks = cafe.KittenLooks,
+		Look = data.CafeLook,
 	}
 	Module._getSetter(plotNumber)(state)
 end

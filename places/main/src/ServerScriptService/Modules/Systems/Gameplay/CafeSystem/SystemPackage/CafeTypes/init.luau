@@ -56,6 +56,10 @@ export type CafeState = {
 	Houses: { [string]: HouseView? },
 	Customers: { [string]: Customer? },
 	Kittens: { [string]: KittenTask? },
+	-- The cosmetic each working kitten wears in each slot, by kitten id.
+	KittenLooks: { [string]: { [string]: string }? },
+	-- The cafe cosmetic worn in each cafe slot.
+	Look: { [string]: string },
 }
 
 local Module = {}

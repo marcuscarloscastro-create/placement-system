@@ -13,6 +13,9 @@ const CafeRoute =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeRoute")
 const CafeTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeTypes")
+const KittenAccessories = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/KittenAccessories"
+)
 const KittenModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
 )
@@ -72,6 +75,8 @@ type Walker = {
 	Limbs: { Limb },
 	Tray: Model?,
 	Bubble: TextLabel?,
+	-- The cosmetics drawn on the model, so a change redraws them.
+	LookKey: string,
 }
 
 type PlotView = {
@@ -141,7 +146,25 @@ local function newWalker(template: Model, folder: Folder, start: Vector3): Walke
 		Position = start,
 		Phase = math.random() * math.pi * 2,
 		Limbs = limbs,
+		LookKey = "",
 	}
+end
+
+local function wearCosmetics(walker: Walker, worn: { [string]: string }?)
+	const parts = {}
+	if worn then
+		for slot, itemId in worn do
+			table.insert(parts, `{slot}={itemId}`)
+		end
+	end
+	table.sort(parts)
+	const key = table.concat(parts, ",")
+	if walker.LookKey == key then
+		return
+	end
+	walker.LookKey = key
+	KittenAccessories.clear(walker.Model)
+	KittenAccessories.attach(walker.Model, worn)
 end
 
 -- Swings the walker's limbs for a stride at that time, or rests them for nil.
@@ -307,6 +330,7 @@ local function renderKittens(view: PlotView, state: CafeState, now: number)
 			walker = created
 		end
 		const current = walker :: Walker
+		wearCosmetics(current, state.KittenLooks[id])
 		const alpha = advance(
 			current,
 			`{job.State}@{job.StartedAt}`,

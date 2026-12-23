@@ -21,7 +21,23 @@ const MAX_REMEMBERED_PURCHASES = 200
 
 type PlayerData = PlayerData.PlayerData
 
+export type ProductGrant = {
+	-- Whether this grant handles the developer product.
+	Matches: (productId: number) -> boolean,
+	Grant: (player: Player, productId: number) -> (),
+}
+
 local Module = {}
+
+const productGrants: { ProductGrant } = {}
+
+--[[
+	Lets another system sell developer products it owns, such as cosmetics.
+	Its grant runs once per receipt, like the built-in products.
+]]
+function Module:RegisterProductGrant(grant: ProductGrant)
+	table.insert(productGrants, grant)
+end
 
 -- The house each player last asked to hatch, until their purchase finishes.
 -- A developer product carries no payload, so this is how a receipt finds it.
@@ -184,8 +200,17 @@ function Module:GrantProduct(player: Player, productId: number, purchaseId: stri
 	const hatchTier = findHatchTier(productId)
 	const isExtraHouse = MonetizationCatalog.isConfigured(productId)
 		and productId == MonetizationCatalog.ExtraHouse.ProductId
+	local registered: ProductGrant? = nil
 	if not hatchTier and not isExtraHouse then
-		return false
+		for _, grant in productGrants do
+			if grant.Matches(productId) then
+				registered = grant
+				break
+			end
+		end
+		if not registered then
+			return false
+		end
 	end
 
 	const now = os.time()
@@ -193,7 +218,9 @@ function Module:GrantProduct(player: Player, productId: number, purchaseId: stri
 	DataSharedService:UpdateData(player.UserId, function(current)
 		return withPurchase(current, purchaseId, now)
 	end)
-	if hatchTier then
+	if registered then
+		registered.Grant(player, productId)
+	elseif hatchTier then
 		grantHatch(player, hatchTier, now)
 	else
 		grantExtraHouse(player)
@@ -243,10 +270,18 @@ local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDeci
 		else Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
-local function prompt(player: Player, productId: number)
+--[[
+	Opens the Robux purchase prompt for a developer product. The purchase is
+	granted when its receipt arrives, not here.
+]]
+function Module:PromptProduct(player: Player, productId: number)
 	pcall(function()
 		MarketplaceService:PromptProductPurchase(player, productId)
 	end)
+end
+
+local function prompt(player: Player, productId: number)
+	Module:PromptProduct(player, productId)
 end
 
 function Module:Init()
