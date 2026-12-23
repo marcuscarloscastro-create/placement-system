@@ -19,7 +19,7 @@ export type Props = {
 	Position: (UDim2 | () -> UDim2)?,
 	AnchorPoint: Vector2?,
 	LayoutOrder: number?,
-	TextSize: number?,
+	TextSize: (number | () -> number)?,
 	Name: string?,
 }
 

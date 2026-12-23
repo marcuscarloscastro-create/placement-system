@@ -162,6 +162,10 @@ const SHORT_RAIL_GAP = 6
 const HOTBAR_THUMB_ROOM = 140
 -- How long after the first Merge press the second one still confirms.
 const MERGE_CONFIRM_SECONDS = 8
+-- A touch screen narrower than this is a small phone.
+const SMALL_PHONE_WIDTH = 860
+-- Where the item bar starts on a small phone: past the thumbstick.
+const COMPACT_BAR_LEFT = 120
 const WHEEL_ACTION = "HotbarScroll"
 const SLOT_KEYS = {
 	Enum.KeyCode.One,
@@ -649,6 +653,10 @@ local function railButton(
 		LayoutOrder = order,
 		OnActivate = onActivate,
 	})
+end
+
+local function isSmallPhone(): boolean
+	return Screen.isTouchLayout() and Screen.viewport().X < SMALL_PHONE_WIDTH
 end
 
 local function app(): ScreenGui
@@ -1326,11 +1334,17 @@ local function app(): ScreenGui
 					HudClientService:OpenPanel("Rename")
 				end
 			end,
+			Compact = isSmallPhone,
+			-- On a small phone it sits between the thumbstick and the button rail.
 			Position = function()
 				const slot = hotbarSlot()
-				return UDim2.new(0.5, 0, 1, -(slot + 12) - 20)
+				return if isSmallPhone()
+					then UDim2.new(0, COMPACT_BAR_LEFT, 1, -(slot + 12) - 20)
+					else UDim2.new(0.5, 0, 1, -(slot + 12) - 20)
 			end,
-			AnchorPoint = Vector2.new(0.5, 1),
+			AnchorPoint = function()
+				return if isSmallPhone() then Vector2.new(0, 1) else Vector2.new(0.5, 1)
+			end,
 		}),
 
 		Hotbar.component({
@@ -1348,8 +1362,7 @@ local function app(): ScreenGui
 			-- On a small phone it steps left to leave room for the Sprint button
 			-- beside Jump.
 			Position = function()
-				const isSmallPhone = Screen.isTouchLayout() and Screen.viewport().X < 860
-				return UDim2.new(0.5, if isSmallPhone then -16 else 0, 1, -10)
+				return UDim2.new(0.5, if isSmallPhone() then -16 else 0, 1, -10)
 			end,
 			AnchorPoint = Vector2.new(0.5, 1),
 		}),
