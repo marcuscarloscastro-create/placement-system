@@ -6,11 +6,26 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const CosmeticCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticCatalog"
 )
+const KittenCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
+)
+const KittenModels = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
+)
 const FurStyle = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
 )
 const WardrobePanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/WardrobePanel")
+
+-- The first kitten of each rarity, so a renamed breed can't empty the choice.
+const BREEDS = {}
+for index = 1, #KittenCatalog.Rarities do
+	const breeds = KittenCatalog.getBreedsOfRarity(KittenCatalog.Rarities[index])
+	if breeds[1] then
+		table.insert(BREEDS, breeds[1].Id)
+	end
+end
 
 const CONTROLS = {
 	Player = UILabs.Ordered(
@@ -19,6 +34,8 @@ const CONTROLS = {
 			Coins = UILabs.Ordered(UILabs.Slider(400, 0, 5000, 50), 1),
 			-- Empty means no kitten is picked, so kitten items can't be worn.
 			KittenName = UILabs.Ordered("Siamese", 2),
+			-- The breed the preview turns; the name above is only the note.
+			Breed = UILabs.Ordered(UILabs.Choose(BREEDS), 6),
 			-- Every other item is shown as bought, and every third one as worn.
 			OwnsItems = UILabs.Ordered(true, 3),
 			-- Before the products are created in the Dashboard, they read "Coming soon".
@@ -46,6 +63,7 @@ type StoryProps = {
 			OwnsItems: () -> boolean,
 			HasRobuxProducts: () -> boolean,
 			HasUltraKitten: () -> boolean,
+			Breed: () -> string,
 		},
 		Preview: {
 			Width: () -> number,
@@ -85,6 +103,24 @@ local function story(props: StoryProps)
 		KittenName = function()
 			const name = controls.Player.KittenName()
 			return if name == "" then nil else name
+		end,
+		Kitten = function()
+			const name = controls.Player.KittenName()
+			if name == "" then
+				return nil
+			end
+			const breedId = controls.Player.Breed()
+			return { Key = breedId, Model = KittenModels.get(breedId), Name = name }
+		end,
+		-- Two items worn, so the previews open dressed.
+		KittenWorn = function()
+			return { Hat = "PartyHat", Neck = "RedBow" }
+		end,
+		CafeLook = function()
+			return { Wallpaper = "SakuraWalls", Sign = "GoldSign" }
+		end,
+		CafeName = function()
+			return "Ann's Cafe"
 		end,
 		OnBuy = function(itemId)
 			print(`Buy {itemId}`)

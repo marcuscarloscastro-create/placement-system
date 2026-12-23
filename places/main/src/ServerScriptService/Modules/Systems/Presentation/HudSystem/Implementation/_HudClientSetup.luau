@@ -1261,6 +1261,32 @@ local function app(): ScreenGui
 						const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
 						return if breed then breed.DisplayName else nil
 					end,
+					Kitten = function()
+						const current = selected()
+						const kitten = current and current.Kitten
+						const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+						if not kitten or not breed then
+							return nil
+						end
+						return {
+							Key = kitten.Id,
+							Model = KittenModels.get(kitten.BreedId),
+							Name = breed.DisplayName,
+						}
+					end,
+					KittenWorn = function()
+						const current = selected()
+						const kitten = current and current.Kitten
+						return if kitten and kitten.Cosmetics then kitten.Cosmetics else {}
+					end,
+					CafeLook = function()
+						const current = data()
+						return if current then current.CafeLook else {}
+					end,
+					CafeName = function()
+						return `{Players.LocalPlayer.Name}'s Cafe`
+					end,
+					ReducedMotion = GuiService.ReducedMotionEnabled,
 					OnBuy = function(itemId)
 						invoke(CosmeticsNetwork.BuyCosmetic, itemId)
 					end,
