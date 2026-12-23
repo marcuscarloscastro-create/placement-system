@@ -8,6 +8,13 @@ const CompanionRules = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/CompanionSystem/SystemPackage/CompanionRules"
 )
 
+const PARK_CASES: { { any } } = {
+	{ "the middle of the park", 260, 67, true },
+	{ "its west edge", 260 - CompanionRules.PARK_HALF_SIZE.X, 67, true },
+	{ "just past its north edge", 260, 67 + CompanionRules.PARK_HALF_SIZE.Y + 1, false },
+	{ "the town plaza", 0, 0, false },
+}
+
 describe("CompanionRules", function()
 	it("stands behind and to the right of an owner who faces -Z", function()
 		local target = CompanionRules.getTarget(Vector3.new(10, 0, 20), Vector3.new(0, 0, -1))
@@ -46,6 +53,13 @@ describe("CompanionRules", function()
 		expect(position).toEqual(target)
 		expect(isMoving).toBe(false)
 	end)
+
+	it.each(PARK_CASES)(
+		"knows %s is in the park: %s",
+		function(_name: any, x: number, z: number, expected: boolean)
+			expect(CompanionRules.isInPark(Vector3.new(x, 5, z))).toBe(expected)
+		end
+	)
 
 	it("reads back the cosmetics it was encoded from and drops malformed parts", function()
 		local encoded = CompanionRules.encodeLook({ Hat = "Beanie", Neck = "RedBow" })

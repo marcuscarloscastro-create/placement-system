@@ -15,8 +15,20 @@ Module.IDLE_DISTANCE = 0.8
 -- Past this far from its spot, the kitten appears there instead of running.
 Module.TELEPORT_DISTANCE = 60
 Module.MIN_SPEED = 8
-Module.MAX_SPEED = 28
+-- Above sprint speed, so a follower keeps up with a running owner.
+Module.MAX_SPEED = 34
 Module.SPEED_PER_STUD = 4
+
+-- Paw Park's ground on the map, as its center and half size in studs. Keep in
+-- sync with the ground block in tools/map/park.luau.
+Module.PARK_CENTER = Vector2.new(260, 67)
+Module.PARK_HALF_SIZE = Vector2.new(47, 43)
+
+-- Followers wear a leash inside the park.
+function Module.isInPark(position: Vector3): boolean
+	return math.abs(position.X - Module.PARK_CENTER.X) <= Module.PARK_HALF_SIZE.X
+		and math.abs(position.Z - Module.PARK_CENTER.Y) <= Module.PARK_HALF_SIZE.Y
+end
 
 --[[
 	The spot a follower stands at: behind the owner and a little to the right.

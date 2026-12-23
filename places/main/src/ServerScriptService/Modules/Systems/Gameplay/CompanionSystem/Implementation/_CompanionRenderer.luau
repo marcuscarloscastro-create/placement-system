@@ -35,6 +35,17 @@ const FUR_ATTRIBUTE = "FollowFur"
 const FLUFFIER_ATTRIBUTE = "FollowFluffier"
 const LOOK_ATTRIBUTE = "FollowLook"
 
+-- What a bench seat carries, set by the server: where a follower sits beside
+-- its owner.
+const SEAT_ATTRIBUTE = "BenchSeat"
+const MATE_SPOT_ATTRIBUTE = "BenchMateSpot"
+
+const LEASH_COLOR = Color3.fromRGB(235, 87, 87)
+const LEASH_WIDTH = 0.14
+-- Studs above the kitten's feet where the leash clips on, at its collar.
+const COLLAR_HEIGHT = 1.2
+const GRIP_ATTACHMENT = "RightGripAttachment"
+
 const HOP_HEIGHT = 0.3
 const HOPS_PER_SECOND = 3
 -- How quickly the kitten turns to face where it goes (higher is quicker).
@@ -52,6 +63,8 @@ type Companion = {
 	Position: Vector3,
 	Rotation: CFrame,
 	Phase: number,
+	-- The invisible part the leash clips onto, while the kitten is on a leash.
+	Collar: Part?,
 }
 
 local Module = {}
@@ -99,11 +112,75 @@ local function groundAt(point: Vector3, fallbackHeight: number): Vector3
 	return if result then result.Position else Vector3.new(point.X, fallbackHeight, point.Z)
 end
 
+local function removeLeash(companion: Companion)
+	if companion.Collar then
+		companion.Collar:Destroy()
+		companion.Collar = nil
+	end
+end
+
+local function destroyCompanionModel(companion: Companion)
+	removeLeash(companion)
+	companion.Model:Destroy()
+end
+
 local function destroyCompanion(player: Player)
 	const companion = companions[player]
 	if companion then
-		companion.Model:Destroy()
+		destroyCompanionModel(companion)
 		companions[player] = nil
+	end
+end
+
+-- The attachment on the owner's hand a leash is held by.
+local function findGrip(player: Player): Attachment?
+	const character = player.Character
+	const hand = character
+		and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
+	const grip = hand and hand:FindFirstChild(GRIP_ATTACHMENT)
+	return if grip and grip:IsA("Attachment") then grip else nil
+end
+
+-- Draws a leash from the owner's hand to the kitten's collar, or takes it away.
+local function updateLeash(player: Player, companion: Companion, isLeashed: boolean)
+	const grip = if isLeashed then findGrip(player) else nil
+	if not grip then
+		removeLeash(companion)
+		return
+	end
+	local collar = companion.Collar
+	if not collar then
+		const made = Instance.new("Part")
+		made.Name = "LeashCollar"
+		made.Size = Vector3.one * 0.2
+		made.Transparency = 1
+		made.Anchored = true
+		made.CanCollide = false
+		made.CanQuery = false
+		made.CanTouch = false
+		made.CFrame = companion.Model:GetPivot() * CFrame.new(0, COLLAR_HEIGHT, 0)
+
+		const end1 = Instance.new("Attachment")
+		end1.Name = "CollarEnd"
+		end1.Parent = made
+		const beam = Instance.new("Beam")
+		beam.Name = "Leash"
+		beam.Attachment1 = end1
+		beam.Color = ColorSequence.new(LEASH_COLOR)
+		beam.Width0 = LEASH_WIDTH
+		beam.Width1 = LEASH_WIDTH
+		beam.FaceCamera = true
+		beam.Segments = 1
+		beam.Parent = made
+
+		made.Parent = companion.Model
+		companion.Collar = made
+		collar = made
+	end
+	-- A respawned owner has a new hand, so the beam is pointed at it every frame.
+	const beam = (collar :: Part):FindFirstChild("Leash") :: Beam
+	if beam.Attachment0 ~= grip then
+		beam.Attachment0 = grip
 	end
 end
 
@@ -123,6 +200,7 @@ local function createCompanion(breedId: string, position: Vector3): Companion?
 		Position = position,
 		Rotation = CFrame.new(),
 		Phase = math.random() * math.pi * 2,
+		Collar = nil,
 	}
 end
 
@@ -146,7 +224,15 @@ local function updatePlayer(player: Player, deltaTime: number, now: number)
 		return
 	end
 
-	const spot = CompanionRules.getTarget(root.Position, root.CFrame.LookVector)
+	-- Seated on a bench, the owner's follower hops up onto the other seat.
+	const humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	const seat = humanoid and humanoid.SeatPart
+	const mateSpot = if seat and seat:GetAttribute(SEAT_ATTRIBUTE) == true
+		then seat:GetAttribute(MATE_SPOT_ATTRIBUTE)
+		else nil
+	const spot = if typeof(mateSpot) == "Vector3"
+		then mateSpot
+		else CompanionRules.getTarget(root.Position, root.CFrame.LookVector)
 	const target = groundAt(spot, root.Position.Y - ROOT_HEIGHT)
 
 	local companion = companions[player]
@@ -185,6 +271,7 @@ local function updatePlayer(player: Player, deltaTime: number, now: number)
 		lift = (math.sin((now + current.Phase) * 2) + 1) * 0.03
 	end
 	current.Model:PivotTo(CFrame.new(nextPosition + Vector3.new(0, lift, 0)) * current.Rotation)
+	updateLeash(player, current, CompanionRules.isInPark(root.Position))
 
 	const look = player:GetAttribute(LOOK_ATTRIBUTE)
 	wearLook(current, if typeof(look) == "string" then look else "")
