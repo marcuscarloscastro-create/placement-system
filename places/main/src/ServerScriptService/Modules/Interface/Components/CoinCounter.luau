@@ -13,11 +13,13 @@ export type Props = {
 	IncomePerSecond: () -> number,
 	Position: UDim2?,
 	AnchorPoint: Vector2?,
+	-- Shows each new balance at once instead of rolling up to it.
+	ReducedMotion: boolean?,
 }
 
 return function(props: Props): Frame
 	-- The balance rolls up to each new value, so every payment shows.
-	const shownCoins = spring(props.Coins, 0.35)
+	const shownCoins = if props.ReducedMotion then props.Coins else spring(props.Coins, 0.35)
 
 	return create("Frame")({
 		Name = "CoinCounter",

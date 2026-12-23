@@ -2,9 +2,12 @@
 
 const GuiService = game:GetService("GuiService")
 const RunService = game:GetService("RunService")
+const TextService = game:GetService("TextService")
 const UserInputService = game:GetService("UserInputService")
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
+const TextScaleRules = require("./TextScaleRules")
 
 const batch = Vide.batch
 const source = Vide.source
@@ -17,12 +20,15 @@ const MAXIMUM_SCALE = 3
 const LARGE_DISPLAY_BOOST = 1.25
 const PHONE_SHORT_SIDE = 600
 const FALLBACK_VIEWPORT = Vector2.new(1920, 1080)
+-- Text measured at this size shows how tall the player's setting draws text.
+const MEASURED_TEXT_SIZE = 100
 
 export type SimulatedScreen = {
 	Size: Vector2,
 	Inset: Vector2?,
 	IsTouch: boolean?,
 	IsLargeDisplay: boolean?,
+	TextScale: number?,
 }
 
 local Module = {}
@@ -31,8 +37,19 @@ const realViewport = source(FALLBACK_VIEWPORT)
 const realInset = source(Vector2.zero)
 const prefersTouch = source(false)
 const isLargeDisplay = source(false)
+const textScale = source(1)
 local isSimulating = false
 local viewportConnection: RBXScriptConnection? = nil
+
+local function measureTextScale(): number
+	const measured = TextService:GetTextSize(
+		"Ag",
+		MEASURED_TEXT_SIZE,
+		Enum.Font.FredokaOne,
+		Vector2.new(math.huge, math.huge)
+	)
+	return TextScaleRules.fromMeasure(measured.Y, MEASURED_TEXT_SIZE)
+end
 
 local function refresh()
 	if isSimulating then
@@ -49,6 +66,7 @@ local function refresh()
 		realInset(topLeftInset)
 		prefersTouch(UserInputService.PreferredInput == Enum.PreferredInput.Touch)
 		isLargeDisplay(GuiService.ViewportDisplaySize == Enum.DisplaySize.Large)
+		textScale(measureTextScale())
 	end)
 end
 
@@ -88,6 +106,14 @@ function Module.isTouch(): boolean
 	return prefersTouch()
 end
 
+--[[
+	How much taller than authored the player's text size setting draws text, 1
+	at the default. Panels grow by this much so larger text still fits.
+]]
+function Module.textScale(): number
+	return textScale()
+end
+
 function Module.isPhone(): boolean
 	const view = Module.viewport()
 	return math.min(view.X, view.Y) < PHONE_SHORT_SIDE
@@ -116,6 +142,7 @@ function Module:Simulate(screen: SimulatedScreen?)
 		realInset(screen.Inset or Vector2.zero)
 		prefersTouch(screen.IsTouch == true)
 		isLargeDisplay(screen.IsLargeDisplay == true)
+		textScale(screen.TextScale or 1)
 	end)
 end
 
@@ -124,6 +151,7 @@ if RunService:IsRunning() then
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(refresh)
 	GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(refresh)
+	GuiService:GetPropertyChangedSignal("PreferredTextSize"):Connect(refresh)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
 else
 	refresh()

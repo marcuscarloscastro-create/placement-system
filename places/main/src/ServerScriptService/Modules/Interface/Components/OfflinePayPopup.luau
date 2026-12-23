@@ -3,6 +3,7 @@
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Button = require("./Button")
+const Focus = require("../Focus")
 const Format = require("../Format")
 const Theme = require("../Theme")
 
@@ -16,7 +17,7 @@ export type Props = {
 }
 
 return function(props: Props): Frame
-	return create("Frame")({
+	const popup = create("Frame")({
 		Name = "OfflinePayPopup",
 		ZIndex = 20,
 		Size = UDim2.fromScale(1, 1),
@@ -69,4 +70,6 @@ return function(props: Props): Frame
 			}),
 		}),
 	})
+	Focus.onOpen(popup, popup)
+	return popup
 end

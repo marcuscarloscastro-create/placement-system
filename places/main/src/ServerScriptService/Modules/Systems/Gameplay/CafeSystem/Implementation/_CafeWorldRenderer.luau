@@ -1,6 +1,7 @@
 --!strict
 
 const CollectionService = game:GetService("CollectionService")
+const GuiService = game:GetService("GuiService")
 const RunService = game:GetService("RunService")
 const TweenService = game:GetService("TweenService")
 
@@ -482,7 +483,9 @@ local function showPayment(plotNumber: number, seat: number, coins: number)
 	gui.Parent = attachment
 
 	const info = TweenInfo.new(POPUP_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(gui, info, { StudsOffsetWorldSpace = Vector3.new(0, 3, 0) }):Play()
+	if not GuiService.ReducedMotionEnabled then
+		TweenService:Create(gui, info, { StudsOffsetWorldSpace = Vector3.new(0, 3, 0) }):Play()
+	end
 	TweenService:Create(label, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	task.delay(POPUP_SECONDS, function()
 		attachment:Destroy()
