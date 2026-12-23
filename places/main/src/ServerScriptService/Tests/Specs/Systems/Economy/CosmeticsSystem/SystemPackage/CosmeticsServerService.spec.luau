@@ -175,10 +175,14 @@ describe("CosmeticsServerService", function()
 		end)
 		local crown = CosmeticCatalog.getItem("RoyalCrown") :: CosmeticCatalog.Cosmetic
 
+		local originalProductId = crown.ProductId
+
 		local notCreated = CosmeticsServerService:RequestRobuxPurchase(player, "RoyalCrown")
 		crown.ProductId = 4242
 		local created = CosmeticsServerService:RequestRobuxPurchase(player, "RoyalCrown")
 		local found = CosmeticsServerService:FindByProductId(4242)
+		-- The catalog is shared by the rest of this file's tests.
+		crown.ProductId = originalProductId
 
 		expect(notCreated).toBe(false)
 		expect(created).toBe(true)

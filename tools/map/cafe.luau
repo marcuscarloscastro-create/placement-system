@@ -14,6 +14,7 @@ local roblox = require("@lune/roblox")
 
 local kit = require("./kit")
 local props = require("./props")
+local slots = require("./slots")
 
 local CFrame = roblox.CFrame
 
@@ -117,8 +118,8 @@ local function windows(parent: any, frame: any)
 end
 
 local function tatami(parent: any, frame: any)
-	for _, x in { -8, 8 } do
-		for _, z in { -19, -11 } do
+	for _, x in { -slots.TABLE_X, slots.TABLE_X } do
+		for _, z in slots.TABLE_ROWS do
 			kit.block(
 				parent,
 				frame,

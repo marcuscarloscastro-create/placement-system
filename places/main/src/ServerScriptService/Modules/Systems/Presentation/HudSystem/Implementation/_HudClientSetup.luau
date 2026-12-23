@@ -141,6 +141,13 @@ const source = Vide.source
 const switch = Vide.switch
 
 const SHOP_TAG = "EggShop"
+const RAIL_BUTTON_WIDTH = 110
+const RAIL_GAP = 10
+const SHORT_PHONE_HEIGHT = 380
+const SHORT_RAIL_BUTTON_HEIGHT = 36
+const SHORT_RAIL_GAP = 6
+-- Room kept at each side of the hotbar for the touch controls.
+const HOTBAR_THUMB_ROOM = 140
 -- How long after the first Merge press the second one still confirms.
 const MERGE_CONFIRM_SECONDS = 8
 const WHEEL_ACTION = "HotbarScroll"
@@ -666,10 +673,39 @@ local function app(): ScreenGui
 		return VisitRules.sortRows(rows, visitSort())
 	end)
 
-	-- Six rail buttons stack too tall for a phone held sideways, so they
-	-- shrink to the smallest touch target there.
+	-- Six rail buttons stack too tall for a phone held sideways, so on a phone
+	-- they shrink to the smallest touch target and sit in two columns.
+	-- A screen under 380 tall has no room for three full rows above the jump
+	-- button, so the rows tighten.
+	const isShortPhone = derive(function(): boolean
+		return Screen.isTouchLayout() and Screen.viewport().Y < SHORT_PHONE_HEIGHT
+	end)
 	const railHeight = derive(function(): number
+		if isShortPhone() then
+			return SHORT_RAIL_BUTTON_HEIGHT
+		end
 		return if Screen.isTouchLayout() then Theme.MinimumTarget else Theme.PrimaryTarget
+	end)
+	const railGap = derive(function(): number
+		return if isShortPhone() then SHORT_RAIL_GAP else RAIL_GAP
+	end)
+	const railColumns = derive(function(): number
+		return if Screen.isTouchLayout() then 2 else 1
+	end)
+	-- On a phone the nine slots must fit between the thumbstick and the jump
+	-- button, so they shrink with the screen.
+	const hotbarSlot = derive(function(): number
+		if not Screen.isTouchLayout() then
+			return 60
+		end
+		return math.clamp(
+			math.floor((Screen.viewport().X - 2 * HOTBAR_THUMB_ROOM) / Hotbar.SLOT_COUNT) - 4,
+			40,
+			50
+		)
+	end)
+	const bannerWidth = derive(function(): number
+		return math.min(520, Screen.viewport().X - 24)
 	end)
 
 	-- What the sky says right now, for the weather chip.
@@ -736,13 +772,20 @@ local function app(): ScreenGui
 
 		create("TextLabel")({
 			Name = "Hint",
-			Size = UDim2.fromOffset(560, 36),
+			-- Between the Music button and the rail on a phone, so it wraps.
+			Size = function()
+				return UDim2.fromOffset(math.clamp(Screen.viewport().X - 500, 220, 560), 36)
+			end,
+			AutomaticSize = Enum.AutomaticSize.Y,
 			Position = UDim2.new(0.5, 0, 0, 72),
 			AnchorPoint = Vector2.new(0.5, 0),
 			BackgroundColor3 = Theme.Paper,
 			BackgroundTransparency = 0.15,
 			FontFace = Theme.Font,
-			TextSize = 20,
+			TextSize = function()
+				return if Screen.isTouchLayout() then 16 else 20
+			end,
+			TextWrapped = true,
 			TextColor3 = Theme.Ink,
 			Text = function()
 				return hint() or ""
@@ -751,14 +794,28 @@ local function app(): ScreenGui
 				return hint() ~= nil
 			end,
 
-			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+			create("UICorner")({ CornerRadius = UDim.new(0, 18) }),
+			create("UIPadding")({
+				PaddingTop = UDim.new(0, 6),
+				PaddingBottom = UDim.new(0, 6),
+				PaddingLeft = UDim.new(0, 14),
+				PaddingRight = UDim.new(0, 14),
+			}),
 		}),
 
+		-- Top right on a desktop. On a phone the rail takes that corner, so the
+		-- chip sits under the Music button instead.
 		create("TextLabel")({
 			Name = "SkyChip",
 			AutomaticSize = Enum.AutomaticSize.XY,
-			Position = UDim2.new(1, -12, 0, 64),
-			AnchorPoint = Vector2.new(1, 0),
+			Position = function()
+				return if Screen.isTouchLayout()
+					then UDim2.fromOffset(12, 116)
+					else UDim2.new(1, -12, 0, 64)
+			end,
+			AnchorPoint = function()
+				return if Screen.isTouchLayout() then Vector2.zero else Vector2.new(1, 0)
+			end,
 			BackgroundColor3 = Theme.Paper,
 			BackgroundTransparency = 0.1,
 			FontFace = Theme.BodyFont,
@@ -796,7 +853,11 @@ local function app(): ScreenGui
 		end, function()
 			return create("Frame")({
 				Name = "TradeRequest",
-				Size = UDim2.fromOffset(520, 60),
+				-- Over the rail, which it may cover for the few seconds it is up.
+				ZIndex = 5,
+				Size = function()
+					return UDim2.fromOffset(bannerWidth(), 60)
+				end,
 				Position = UDim2.new(0.5, 0, 0, 116),
 				AnchorPoint = Vector2.new(0.5, 0),
 				BackgroundColor3 = Theme.Paper,
@@ -847,7 +908,10 @@ local function app(): ScreenGui
 
 		create("TextLabel")({
 			Name = "TradeNotice",
-			Size = UDim2.fromOffset(520, 36),
+			ZIndex = 5,
+			Size = function()
+				return UDim2.fromOffset(bannerWidth(), 36)
+			end,
 			Position = UDim2.new(0.5, 0, 0, 184),
 			AnchorPoint = Vector2.new(0.5, 0),
 			BackgroundColor3 = Theme.Paper,
@@ -868,7 +932,10 @@ local function app(): ScreenGui
 
 		create("TextLabel")({
 			Name = "VisitNotice",
-			Size = UDim2.fromOffset(520, 36),
+			ZIndex = 5,
+			Size = function()
+				return UDim2.fromOffset(bannerWidth(), 36)
+			end,
 			Position = UDim2.new(0.5, 0, 0, 228),
 			AnchorPoint = Vector2.new(0.5, 0),
 			BackgroundColor3 = Theme.Paper,
@@ -890,13 +957,37 @@ local function app(): ScreenGui
 		create("Frame")({
 			Name = "Rail",
 			Size = function()
-				return UDim2.fromOffset(110, 6 * railHeight() + 50)
+				const columns = railColumns()
+				const rows = math.ceil(6 / columns)
+				const gap = railGap()
+				return UDim2.fromOffset(
+					columns * RAIL_BUTTON_WIDTH + (columns - 1) * gap,
+					rows * railHeight() + (rows - 1) * gap
+				)
 			end,
-			Position = UDim2.new(1, -12, 0.45, 0),
-			AnchorPoint = Vector2.new(1, 0.5),
+			-- Beside the middle of the screen on a desktop; in the top corner on
+			-- a phone, clear of the jump button and thumbstick below.
+			Position = function()
+				return if Screen.isTouchLayout()
+					then UDim2.new(1, -12, 0, 64)
+					else UDim2.new(1, -12, 0.45, 0)
+			end,
+			AnchorPoint = function()
+				return if Screen.isTouchLayout() then Vector2.new(1, 0) else Vector2.new(1, 0.5)
+			end,
 			BackgroundTransparency = 1,
 
-			create("UIListLayout")({ Padding = UDim.new(0, 10) }),
+			create("UIGridLayout")({
+				CellSize = function()
+					return UDim2.fromOffset(RAIL_BUTTON_WIDTH, railHeight())
+				end,
+				CellPadding = function()
+					return UDim2.fromOffset(railGap(), railGap())
+				end,
+				FillDirectionMaxCells = railColumns,
+				HorizontalAlignment = Enum.HorizontalAlignment.Right,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
 			railButton("Shop", 1, railHeight, function()
 				HudClientService:TogglePanel("Shop")
 			end),
@@ -1057,7 +1148,7 @@ local function app(): ScreenGui
 				return actions
 			end,
 			Position = function()
-				const slot = if Screen.isTouchLayout() then 50 else 60
+				const slot = hotbarSlot()
 				return UDim2.new(0.5, 0, 1, -(slot + 12) - 20)
 			end,
 			AnchorPoint = Vector2.new(0.5, 1),
@@ -1073,7 +1164,7 @@ local function app(): ScreenGui
 				return not Screen.isTouch()
 			end,
 			SlotSize = function()
-				return if Screen.isTouchLayout() then 50 else 60
+				return hotbarSlot()
 			end,
 			Position = UDim2.new(0.5, 0, 1, -10),
 			AnchorPoint = Vector2.new(0.5, 1),

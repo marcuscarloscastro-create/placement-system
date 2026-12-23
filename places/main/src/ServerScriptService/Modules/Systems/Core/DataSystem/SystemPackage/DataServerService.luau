@@ -41,6 +41,24 @@ function Module:IsLoaded(player: Player): boolean
 	return profiles[player] ~= nil
 end
 
+--[[
+	Saves the player's data right away instead of at the next autosave. Use it
+	after a change that must not be lost or half-done if the server crashes,
+	such as items changing hands. Does nothing for a player whose data isn't
+	loaded.
+]]
+function Module:SaveNow(player: Player)
+	const profile = profiles[player]
+	const data = Module:GetData(player.UserId)
+	if not profile or not data then
+		return
+	end
+	-- Charm's subscription points profile.Data at the newest table, but the
+	-- save must not depend on it having run yet.
+	(profile :: Profile).Data = data;
+	(profile :: Profile):Save()
+end
+
 local function endSession(player: Player)
 	const profile = profiles[player]
 	if not profile then

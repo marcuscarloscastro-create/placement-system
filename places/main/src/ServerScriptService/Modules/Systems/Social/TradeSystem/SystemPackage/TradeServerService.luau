@@ -3,6 +3,9 @@
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
+const DataServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataServerService"
+)
 const DataSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataSharedService"
 )
@@ -57,6 +60,8 @@ export type Environment = {
 	sendNotice: (player: Player, text: string) -> (),
 	sendRequest: (player: Player, from: Player) -> (),
 	clearRequest: (player: Player) -> (),
+	-- Writes the player's data to the store at once.
+	saveNow: (player: Player) -> (),
 }
 
 local Module = {}
@@ -96,6 +101,9 @@ local environment: Environment = {
 	end,
 	clearRequest = function(player)
 		TradeNetwork.RequestCleared:FireClient(player)
+	end,
+	saveNow = function(player)
+		DataServerService:SaveNow(player)
 	end,
 }
 
@@ -274,6 +282,10 @@ local function execute(session: Session)
 	const secondGets = copyForReceiver(second, firstData, firstGives)
 	applyTrade(first, firstGives, firstGets)
 	applyTrade(second, secondGives, secondGets)
+	-- Both profiles are written back to back, so a crash can't leave one side
+	-- holding the items the other gave away for long.
+	environment.saveNow(first)
+	environment.saveNow(second)
 
 	endSession(session, {
 		[first] = "Trade complete!",
