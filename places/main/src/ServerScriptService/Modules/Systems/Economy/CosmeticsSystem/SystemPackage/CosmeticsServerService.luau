@@ -73,7 +73,13 @@ function Module:BuyCosmetic(player: Player, itemId: unknown): boolean
 	if not item or not item.CoinPrice or data.OwnedCosmetics[itemId] then
 		return false
 	end
-	if not CurrencyServerService:TrySpend(player, item.CoinPrice) then
+	if
+		not CurrencyServerService:TrySpend(
+			player,
+			item.CoinPrice,
+			{ Reason = "Cosmetic", Item = itemId }
+		)
+	then
 		return false
 	end
 	return Module:GrantCosmetic(player, itemId)

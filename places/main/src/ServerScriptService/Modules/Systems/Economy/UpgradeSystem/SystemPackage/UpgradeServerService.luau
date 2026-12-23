@@ -27,7 +27,14 @@ function Module:BuyUpgrade(player: Player, upgradeId: unknown): boolean
 	end
 	const level = info.GetLevel(data)
 	const cost = UpgradeCatalog.getCost(info, level)
-	if not cost or not CurrencyServerService:TrySpend(player, cost) then
+	if
+		not cost
+		or not CurrencyServerService:TrySpend(
+			player,
+			cost,
+			{ Reason = "Upgrade", Item = upgradeId }
+		)
+	then
 		return false
 	end
 	return DataSharedService:UpdateData(player.UserId, function(current)

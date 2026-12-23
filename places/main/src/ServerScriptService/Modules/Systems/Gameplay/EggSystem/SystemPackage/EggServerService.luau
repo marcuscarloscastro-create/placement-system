@@ -76,7 +76,13 @@ function Module:BuyEgg(player: Player, tier: unknown): boolean
 	if not data or not eggTier or countEggs(data.Eggs) >= EggCatalog.MAX_EGGS then
 		return false
 	end
-	if not CurrencyServerService:TrySpend(player, EggCatalog.getEgg(eggTier :: Rarity).Price) then
+	if
+		not CurrencyServerService:TrySpend(
+			player,
+			EggCatalog.getEgg(eggTier :: Rarity).Price,
+			{ Reason = "Egg", Item = eggTier }
+		)
+	then
 		return false
 	end
 	const id = DataSharedService:TakeNextId(player.UserId) :: string

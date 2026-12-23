@@ -49,6 +49,8 @@ export type PlayerData = {
 	HeartsGiven: { [string]: number },
 	HasStarted: boolean,
 	TutorialStep: number,
+	-- The furthest step of the new-player funnel logged for this player.
+	FunnelStep: number,
 }
 
 local Module = {}
@@ -79,6 +81,7 @@ function Module.new(): PlayerData
 		HeartsGiven = {},
 		HasStarted = false,
 		TutorialStep = 0,
+		FunnelStep = 0,
 	}
 end
 

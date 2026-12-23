@@ -111,4 +111,40 @@ describe("CurrencyServerService", function()
 			expect(dataOf(player).LastOnline).toBe(before)
 		end)
 	end)
+
+	describe("announcing coin moves", function()
+		const moves: { CurrencyServerService.CoinMove } = {}
+		CurrencyServerService:OnCoinsMoved(function(move)
+			table.insert(moves, move)
+		end)
+
+		it("tells listeners what an earn or a spend was for and the balance after", function()
+			table.clear(moves)
+			local player = newPlayer(0)
+
+			CurrencyServerService:AddCoins(player, 40, { Reason = "DailyReward" })
+			CurrencyServerService:TrySpend(player, 30, { Reason = "Egg", Item = "Common" })
+
+			expect(#moves).toBe(2)
+			expect(moves[1].Flow).toBe("Source")
+			expect(moves[1].Reason).toBe("DailyReward")
+			expect(moves[2].Flow).toBe("Sink")
+			expect(moves[2].Item).toBe("Common")
+			expect(moves[2].Balance).toBe(PlayerData.STARTING_COINS + 10)
+		end)
+
+		it("announces nothing for a spend the player can't afford", function()
+			table.clear(moves)
+			local player = newPlayer(0)
+
+			const spent = CurrencyServerService:TrySpend(
+				player,
+				PlayerData.STARTING_COINS + 1,
+				{ Reason = "Egg" }
+			)
+
+			expect(spent).toBe(false)
+			expect(#moves).toBe(0)
+		end)
+	end)
 end)
