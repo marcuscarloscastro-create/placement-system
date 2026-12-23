@@ -2,10 +2,14 @@
 
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
 const beforeEach = JestGlobals.beforeEach
+const afterEach = JestGlobals.afterEach
 const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const DataServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataServerService"
+)
 const DataSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataSharedService"
 )
@@ -55,6 +59,14 @@ describe("MonetizationServerService", function()
 	beforeEach(function()
 		MonetizationCatalog.InstantHatch.Rare.ProductId = RARE_HATCH_PRODUCT
 		MonetizationCatalog.ExtraHouse.ProductId = EXTRA_HOUSE_PRODUCT
+	end)
+
+	afterEach(function()
+		MonetizationServerService:SetEnvironment({
+			saveNow = function(player)
+				DataServerService:SaveNow(player)
+			end,
+		})
 	end)
 
 	it("an instant hatch purchase makes the waiting egg ready", function()
@@ -132,5 +144,58 @@ describe("MonetizationServerService", function()
 		expect(notCreated).toBeNil()
 		expect(created).toBe(RARE_HATCH_PRODUCT)
 		expect(noEgg).toBeNil()
+	end)
+
+	describe("confirming a purchase", function()
+		-- Records what each player's data held when it was saved.
+		local function installSaveRecorder(): { PlayerData.PlayerData }
+			const saved: { PlayerData.PlayerData } = {}
+			MonetizationServerService:SetEnvironment({
+				saveNow = function(player)
+					table.insert(saved, dataOf(player))
+				end,
+			})
+			return saved
+		end
+
+		it("saves the grant before telling Roblox the purchase is done", function()
+			const saved = installSaveRecorder()
+			local player = newPlayer()
+
+			local decision =
+				MonetizationServerService:ConfirmPurchase(player, EXTRA_HOUSE_PRODUCT, "p1")
+
+			expect(decision).toBe(Enum.ProductPurchaseDecision.PurchaseGranted)
+			expect(#saved).toBe(1)
+			expect(saved[1].HouseCount).toBe(2)
+			expect(saved[1].PurchaseIds["p1"]).never.toBeNil()
+		end)
+
+		it("leaves a purchase it couldn't grant for Roblox to send again", function()
+			const saved = installSaveRecorder()
+			local player = newPlayer()
+
+			local decision = MonetizationServerService:ConfirmPurchase(player, 5555, "p1")
+
+			expect(decision).toBe(Enum.ProductPurchaseDecision.NotProcessedYet)
+			expect(#saved).toBe(0)
+		end)
+	end)
+
+	describe("purchase prompts", function()
+		it("allows a player one prompt per cooldown", function()
+			local player = newPlayer()
+			local other = newPlayer()
+
+			local first = MonetizationServerService:AllowPrompt(player, 100)
+			local tooSoon = MonetizationServerService:AllowPrompt(player, 100.5)
+			local otherPlayer = MonetizationServerService:AllowPrompt(other, 100.5)
+			local later = MonetizationServerService:AllowPrompt(
+				player,
+				100 + MonetizationServerService.PROMPT_COOLDOWN_SECONDS
+			)
+
+			expect({ first, tooSoon, otherPlayer, later }).toEqual({ true, false, true, true })
+		end)
 	end)
 end)

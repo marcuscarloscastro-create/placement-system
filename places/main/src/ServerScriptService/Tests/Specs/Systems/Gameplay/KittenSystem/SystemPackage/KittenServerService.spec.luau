@@ -168,6 +168,40 @@ describe("KittenServerService", function()
 			expect(kittensOf(player).a.Nickname).toBeNil()
 		end)
 
+		it("sends a player's names to the filter at most once per cooldown", function()
+			local checked = 0
+			installFilter(function(_player, text)
+				checked += 1
+				return text
+			end)
+			const player = newPlayer({ { "a", "Siamese", "Resting" } })
+
+			KittenServerService:RenameKitten(player, "a", "Mochi", 100)
+			const tooSoon = KittenServerService:RenameKitten(player, "a", "Biscuit", 100.5)
+			const later = KittenServerService:RenameKitten(
+				player,
+				"a",
+				"Biscuit",
+				100 + KittenServerService.RENAME_COOLDOWN_SECONDS
+			)
+
+			expect(tooSoon).toBe(false)
+			expect(later).toBe(true)
+			expect(checked).toBe(2)
+			expect(kittensOf(player).a.Nickname).toBe("Biscuit")
+		end)
+
+		it("lets another player rename inside someone else's cooldown", function()
+			installFilter()
+			const first = newPlayer({ { "a", "Siamese", "Resting" } })
+			const second = newPlayer({ { "a", "Siamese", "Resting" } })
+
+			KittenServerService:RenameKitten(first, "a", "Mochi", 100)
+			const named = KittenServerService:RenameKitten(second, "a", "Mochi", 100.1)
+
+			expect(named).toBe(true)
+		end)
+
 		it("refuses a kitten the player doesn't have", function()
 			installFilter()
 			const player = newPlayer({ { "a", "Siamese", "Resting" } })
