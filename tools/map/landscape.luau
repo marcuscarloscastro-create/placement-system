@@ -1,14 +1,20 @@
 --!strict
 
 --[[
-	The backdrop: hills around the town, woods and flower fields behind the
+	The backdrop: mountains around the town, woods and flower fields behind the
 	plots, clouds, and the routes townspeople stroll.
 ]]
 
 local kit = require("./kit")
 local props = require("./props")
 
-local HILL_GREENS = { "79bf62", "6fb35b", "86c96d" }
+-- The invisible walls that keep players in, and where the mountains stand
+-- just outside them. Studs from the middle of the town.
+local EDGE = { West = -440, East = 470, South = -235, North = 235 }
+local WALL_HEIGHT = 400
+
+local FOOT_GREENS = { "5f9b6b", "6aa874", "58946a" }
+local ROCKS = { "8d96aa", "7f8aa3", "98a0b2" }
 
 local Module = {}
 
@@ -17,54 +23,103 @@ local function noise(index: number, salt: number): number
 	return (math.sin(index * 127.1 + salt * 311.7) * 43758.5453) % 1
 end
 
-local function hill(parent: any, x: number, z: number, index: number)
-	local diameter = 100 + noise(index, 1) * 60
-	local height = 16 + noise(index, 2) * 20
-	kit.ball(
+-- One mountain: a green wooded foot, a rocky body, and a snowy cap, all
+-- pyramids on one spot. Parts hold no collision; the walls keep players out.
+local function mountain(parent: any, at: { number }, width: number, height: number, index: number)
+	local frame = props.at(at[1], -1, at[2])
+	local turn = { 0, (noise(index, 3) - 0.5) * 30, 0 }
+	local rock = ROCKS[index % 3 + 1]
+	local options = { Material = "Slate", Shadow = false, Turn = turn }
+	kit.pyramid(parent, frame, { 0, 0, 0 }, width * 1.3, height * 0.5, FOOT_GREENS[index % 3 + 1], {
+		Material = "Grass",
+		Shadow = false,
+		Turn = turn,
+		Name = "Foot",
+	})
+	options.Name = "Body"
+	kit.pyramid(parent, frame, { 0, 0, 0 }, width, height, rock, options)
+	-- The cap starts where the body is a third as wide as at the bottom.
+	local capStart = 0.68
+	kit.pyramid(
 		parent,
-		props.at(x, 0, z),
-		{ 0, height - diameter / 2, 0 },
-		diameter,
-		HILL_GREENS[index % 3 + 1],
-		{
-			Material = "Grass",
-			Collide = true,
-			Shadow = false,
-		}
+		frame,
+		{ 0, height * capStart - 0.4, 0 },
+		width * (1 - capStart) * 1.03,
+		height * (1 - capStart) * 1.02,
+		"f4f8ff",
+		{ Material = "Snow", Shadow = false, Turn = turn, Name = "Snow" }
 	)
-	for tree = 1, 3 do
-		local offsetX = (noise(index, 3 + tree) - 0.5) * 34
-		local offsetZ = (noise(index, 7 + tree) - 0.5) * 34
-		local radius = diameter / 2
-		local top = height
-			- radius
-			+ math.sqrt(radius * radius - offsetX * offsetX - offsetZ * offsetZ)
-		props.pine(
-			parent,
-			props.at(x + offsetX, top - 0.6, z + offsetZ),
-			1.2 + noise(index, tree) * 0.8
-		)
+end
+
+-- Mountains along one side of the walls. `along` runs the length of the side
+-- and `out` pushes away from the town.
+local function ridge(
+	parent: any,
+	from: number,
+	to: number,
+	place: (along: number, out: number) -> { number },
+	row: number,
+	salt: number
+)
+	local along = from
+	local index = salt
+	while along < to do
+		index += 1
+		local scale = if row == 1 then 1 else 1.35
+		local width = (120 + noise(index, 1) * 50) * scale
+		local height = (95 + noise(index, 2) * 60) * (if row == 1 then 1 else 1.5)
+		-- The foot reaches 0.65 of a width out from the middle.
+		local out = width * 0.65 + 8 + (row - 1) * 150
+		mountain(parent, place(along + width / 2, out), width, height, index)
+		along += width * 0.7
 	end
 end
 
-local function hills(parent: any)
-	local index = 0
-	for x = -400, 480, 88 do
-		for _, z in { -215, 215 } do
-			index += 1
-			hill(
-				parent,
-				x + (noise(index, 11) - 0.5) * 30,
-				z + (noise(index, 12) - 0.5) * 30,
-				index
-			)
-		end
+local function mountains(parent: any)
+	for row = 1, 2 do
+		local salt = row * 100
+		-- Each side runs past the corners so they are filled.
+		ridge(parent, EDGE.West - 160, EDGE.East + 160, function(x, out)
+			return { x, EDGE.North + out }
+		end, row, salt)
+		ridge(parent, EDGE.West - 160, EDGE.East + 160, function(x, out)
+			return { x, EDGE.South - out }
+		end, row, salt + 30)
+		ridge(parent, EDGE.South, EDGE.North, function(z, out)
+			return { EDGE.West - out, z }
+		end, row, salt + 60)
+		ridge(parent, EDGE.South, EDGE.North, function(z, out)
+			return { EDGE.East + out, z }
+		end, row, salt + 80)
 	end
-	for z = -130, 130, 87 do
-		for _, x in { -410, 455 } do
-			index += 1
-			hill(parent, x, z, index)
-		end
+end
+
+-- Walls players can't see or cross: the edge of the world is the mountains.
+local function walls(parent: any)
+	local folder = kit.group(parent, "WorldEdge", "Folder")
+	local width = EDGE.East - EDGE.West
+	local depth = EDGE.North - EDGE.South
+	local centerX = (EDGE.East + EDGE.West) / 2
+	local centerZ = (EDGE.North + EDGE.South) / 2
+	local options = { Collide = true, Transparency = 1, Shadow = false, Name = "Wall" }
+	local thickness = 8
+	for _, side in { -1, 1 } do
+		kit.block(
+			folder,
+			props.at(centerX, 0, centerZ + side * (depth / 2 + thickness / 2)),
+			{ 0, WALL_HEIGHT / 2, 0 },
+			{ width + thickness * 2, WALL_HEIGHT, thickness },
+			"ffffff",
+			options
+		)
+		kit.block(
+			folder,
+			props.at(centerX + side * (width / 2 + thickness / 2), 0, centerZ),
+			{ 0, WALL_HEIGHT / 2, 0 },
+			{ thickness, WALL_HEIGHT, depth },
+			"ffffff",
+			options
+		)
 	end
 end
 
@@ -145,7 +200,8 @@ end
 
 function Module.build(parent: any)
 	local landscape = kit.group(parent, "Landscape", "Folder")
-	hills(landscape)
+	mountains(landscape)
+	walls(landscape)
 	woods(landscape)
 	clouds(kit.group(landscape, "Clouds", "Folder"))
 

@@ -1,18 +1,42 @@
 --!strict
 
+const TextService = game:GetService("TextService")
+
 const DataSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataSharedService"
 )
 const KittenCatalog = require("./KittenCatalog")
 const KittenMerge = require("./KittenMerge")
+const KittenNameRules = require("./KittenNameRules")
 const KittenNetwork = require("./KittenNetwork")
 const KittenTypes = require("./KittenTypes")
 
 type Kitten = KittenTypes.Kitten
 
+-- Returns the text as Roblox would show it to everyone, or nil when it can't
+-- be checked.
+export type NameFilter = (player: Player, text: string) -> string?
+
 local Module = {}
 
 Module.MAX_KITTENS = 300
+
+local function filterWithTextService(player: Player, text: string): string?
+	-- FilterStringAsync throws when Roblox's filter service is unreachable.
+	const ok, result = pcall(function()
+		const filtered =
+			TextService:FilterStringAsync(text, player.UserId, Enum.TextFilterContext.PublicChat)
+		return filtered:GetNonChatStringForBroadcastAsync()
+	end)
+	return if ok then result else nil
+end
+
+local nameFilter: NameFilter = filterWithTextService
+
+-- Swaps the filter, for specs that can't reach Roblox's filter service.
+function Module:SetNameFilter(filter: NameFilter?)
+	nameFilter = filter or filterWithTextService
+end
 
 function Module:CountKittens(player: Player): number
 	const data = DataSharedService:GetData(player.UserId)
@@ -80,9 +104,52 @@ function Module:MergeKittens(player: Player, kittenId: unknown): boolean
 	end)
 end
 
+--[[
+	Gives a kitten a nickname, or clears it with an empty name. A name Roblox's
+	filter would change is refused instead of saved with # marks in it. Returns
+	whether it was saved and then the saved name, or why it wasn't.
+]]
+function Module:RenameKitten(player: Player, kittenId: unknown, name: unknown): (boolean, string)
+	const data = DataSharedService:GetData(player.UserId)
+	if not data or typeof(kittenId) ~= "string" or not data.Kittens[kittenId] then
+		return false, "That kitten isn't in your bag."
+	end
+	const cleaned, problem = KittenNameRules.check(name)
+	if not cleaned then
+		return false, problem or "That name can't be used."
+	end
+	if cleaned ~= "" then
+		const filtered = nameFilter(player, cleaned)
+		if not filtered then
+			return false, "Couldn't check that name. Try again."
+		elseif filtered ~= cleaned then
+			return false, "That name isn't allowed."
+		end
+	end
+	const saved = DataSharedService:UpdateData(player.UserId, function(current)
+		const kitten = current.Kittens[kittenId]
+		if not kitten then
+			return current
+		end
+		const nextData = table.clone(current)
+		nextData.Kittens = table.clone(current.Kittens)
+		const renamed = table.clone(kitten)
+		renamed.Nickname = if cleaned == "" then nil else cleaned
+		nextData.Kittens[kittenId] = renamed
+		return nextData
+	end)
+	if not saved then
+		return false, "Couldn't save that name. Try again."
+	end
+	return true, cleaned
+end
+
 function Module:Init()
 	KittenNetwork.MergeKittens.OnServerInvoke = function(player, kittenId)
 		return Module:MergeKittens(player, kittenId)
+	end
+	KittenNetwork.RenameKitten.OnServerInvoke = function(player, kittenId, name)
+		return Module:RenameKitten(player, kittenId, name)
 	end
 end
 

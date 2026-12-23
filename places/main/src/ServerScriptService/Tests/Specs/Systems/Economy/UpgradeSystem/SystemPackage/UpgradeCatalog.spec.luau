@@ -53,4 +53,14 @@ describe("UpgradeCatalog", function()
 		expect(decor).toBeCloseTo(1.2)
 		expect(menu).toBeCloseTo(1.4)
 	end)
+
+	it.each({
+		{ Case = "a fresh cafe earns the income boost alone", Decor = 1, Menu = 1, Income = 1.25 },
+		{ Case = "raising Menu raises coins a second", Decor = 1, Menu = 3, Income = 1.75 },
+		{ Case = "Decor and Menu both count", Decor = 3, Menu = 3, Income = 2.1 },
+	})("$Case", function(row)
+		local multiplier = UpgradeCatalog.getIncomeMultiplier(row.Decor, row.Menu)
+
+		expect(multiplier).toBeCloseTo(row.Income)
+	end)
 end)

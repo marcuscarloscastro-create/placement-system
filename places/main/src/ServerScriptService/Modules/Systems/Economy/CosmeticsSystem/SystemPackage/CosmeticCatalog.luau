@@ -168,7 +168,7 @@ Module.Items = {
 	cafe("Moonlight", "Moonlight", "Lighting", "Light", Color3.fromRGB(170, 200, 255), nil, 49),
 	-- Cafe sign
 	cafe("MintSign", "Mint Sign", "Sign", "Paint", Color3.fromRGB(120, 200, 170), 250, nil),
-	cafe("GoldSign", "Golden Sign", "Sign", "Paint", Color3.fromRGB(235, 190, 70), 500, nil),
+	cafe("GoldSign", "Golden Sign", "Sign", "Gold", Color3.fromRGB(255, 196, 40), 3000, nil),
 } :: { Cosmetic }
 
 const byId: { [string]: Cosmetic } = {}

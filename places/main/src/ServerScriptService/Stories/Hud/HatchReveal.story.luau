@@ -3,9 +3,14 @@
 const UILabs = require("@game/ServerScriptService/Tests/Packages/UILabs")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const EggTypes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
 const HatchReveal = require("@game/ServerScriptService/Modules/Interface/Components/HatchReveal")
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
+)
+const KittenModels = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
 )
 const KittenTypes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
@@ -46,6 +51,10 @@ local function story(props: StoryProps)
 				RarityName = info.DisplayName,
 				Tier = table.find(KittenCatalog.Rarities, rarity) or 1,
 				Color = info.Color,
+				KittenModel = if breed then KittenModels.get(breed.Id) else nil,
+				EggModel = EggTypes.Eggs:FindFirstChild(rarity) :: Model?,
+				Cuteness = info.Cuteness,
+				WorkSpeed = info.WorkSpeed,
 			},
 			ReducedMotion = controls.ReducedMotion(),
 			OnClose = function()

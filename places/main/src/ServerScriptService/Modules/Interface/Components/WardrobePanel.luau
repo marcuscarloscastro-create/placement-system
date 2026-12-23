@@ -2,13 +2,18 @@
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const CosmeticCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticCatalog"
+)
 const FurStyle = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
 )
 
 const Button = require("./Button")
+const CafePreview = require("./CafePreview")
 const Format = require("../Format")
 const FurEditor = require("./FurEditor")
+const KittenPreview = require("./KittenPreview")
 const Panel = require("./Panel")
 const Theme = require("../Theme")
 
@@ -45,6 +50,14 @@ export type Props = {
 	Coins: () -> number,
 	-- The kitten being dressed, or nil when none is picked in the Bag.
 	KittenName: () -> string?,
+	-- The same kitten for the preview, with its model.
+	Kitten: () -> KittenPreview.Kitten?,
+	-- What the kitten wears now, and what the cafe looks like now: a slot name
+	-- to a cosmetic id.
+	KittenWorn: () -> { [string]: string },
+	CafeLook: () -> { [string]: string },
+	CafeName: () -> string,
+	ReducedMotion: boolean?,
 	OnBuy: (itemId: string) -> (),
 	OnBuyRobux: (itemId: string) -> (),
 	OnWear: (itemId: string) -> (),
@@ -62,6 +75,16 @@ export type Props = {
 const ROW_HEIGHT = 76
 const TAB_HEIGHT = 48
 const NOTE_HEIGHT = 24
+const PREVIEW_WIDTH = 240
+-- On a short screen the preview column slims down so the list keeps its room.
+const SHORT_WINDOW = 500
+const SHORT_PREVIEW_WIDTH = 150
+-- Below this window width the preview sits above the list, not beside it.
+const NARROW_WINDOW = 560
+const NARROW_PREVIEW_HEIGHT = 170
+const WINDOW_MARGIN = 24
+const PREFERRED_SIZE = Vector2.new(780, 640)
+const GAP = 8
 
 local function actionReason(props: Props, row: Row): string?
 	if row.State == "Locked" then
@@ -79,19 +102,25 @@ end
 
 local function actionText(row: Row): string
 	if row.State == "Locked" then
-		return if row.CoinPrice then Format.number(row.CoinPrice) else `R$ {row.Robux or 0}`
+		return if row.CoinPrice then Format.number(row.CoinPrice) else Format.robux(row.Robux or 0)
 	end
 	return if row.State == "Worn" then "Take off" else "Wear"
 end
 
 local function actionColor(row: Row): Color3
 	if row.State == "Locked" then
-		return if row.CoinPrice then Theme.Green else Theme.CoinDark
+		return if row.CoinPrice then Theme.Green else Theme.Robux
 	end
 	return if row.State == "Worn" then Theme.PinkDark else Theme.Pink
 end
 
-local function row(props: Props, value: () -> Row, order: number): Frame
+local function row(
+	props: Props,
+	value: () -> Row,
+	order: number,
+	previewed: () -> string?,
+	onPreview: (itemId: string) -> ()
+): Frame
 	return create("Frame")({
 		Name = "Row",
 		LayoutOrder = order,
@@ -99,6 +128,24 @@ local function row(props: Props, value: () -> Row, order: number): Frame
 		BackgroundColor3 = Theme.PaperShade,
 
 		create("UICorner")({ CornerRadius = UDim.new(0, 16) }),
+		create("UIStroke")({
+			Color = Theme.Pink,
+			Thickness = 3,
+			Enabled = function()
+				return previewed() == value().Id
+			end,
+		}),
+		-- Under the other controls, so tapping the row tries the item on.
+		create("TextButton")({
+			Name = "Preview",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "",
+			Selectable = false,
+			Activated = function()
+				onPreview(value().Id)
+			end,
+		}),
 		create("Frame")({
 			Name = "Swatch",
 			Size = UDim2.fromOffset(44, 44),
@@ -201,6 +248,8 @@ end
 
 return function(props: Props): Frame
 	const currentTab = source("Kitten" :: Tab)
+	-- The item being tried on; nil shows what is worn now.
+	const previewedId = source(nil :: string?)
 
 	const visibleRows = derive(function()
 		const wanted = currentTab()
@@ -213,15 +262,38 @@ return function(props: Props): Frame
 		return rows
 	end)
 
+	-- What the previews show: what is worn, with the tried-on item in its slot.
+	local function withPreview(worn: { [string]: string }, kind: Kind): { [string]: string }
+		const id = previewedId()
+		const item = if id then CosmeticCatalog.getItem(id) else nil
+		if not item or item.Kind ~= kind then
+			return worn
+		end
+		const tried = table.clone(worn)
+		tried[item.Slot] = item.Id
+		return tried
+	end
+
 	-- Keyed by kitten, so picking another kitten starts a fresh editor.
 	const furEditors = derive(function(): { [string]: string }
 		const kitten = props.FurKitten()
 		return if currentTab() == "Fur" and kitten then { [kitten.Id] = kitten.Name } else {}
 	end)
 
+	const isNarrow = derive(function(): boolean
+		return props.Viewport().X - WINDOW_MARGIN * 2 < NARROW_WINDOW
+	end)
+
+	const isShort = derive(function(): boolean
+		return props.Viewport().Y < SHORT_WINDOW
+	end)
+	const previewWidth = derive(function(): number
+		return if isShort() then SHORT_PREVIEW_WIDTH else PREVIEW_WIDTH
+	end)
+
 	return Panel({
 		Title = "Wardrobe",
-		PreferredSize = Vector2.new(640, 640),
+		PreferredSize = PREFERRED_SIZE,
 		Viewport = props.Viewport,
 		OnClose = props.OnClose,
 		Content = create("Frame")({
@@ -230,7 +302,7 @@ return function(props: Props): Frame
 			BackgroundTransparency = 1,
 
 			create("UIListLayout")({
-				Padding = UDim.new(0, 8),
+				Padding = UDim.new(0, GAP),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 			create("Frame")({
@@ -268,9 +340,10 @@ return function(props: Props): Frame
 				TextSize = 16,
 				TextColor3 = Theme.Ink,
 				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
 				Text = function()
 					if currentTab() == "Cafe" then
-						return "Changes how your cafe looks."
+						return "Tap an item to see it in your cafe."
 					elseif currentTab() == "Fur" then
 						const kitten = props.FurKitten()
 						return if kitten
@@ -279,43 +352,101 @@ return function(props: Props): Frame
 					end
 					const name = props.KittenName()
 					return if name
-						then `Dressing: {name}`
+						then `Dressing: {name}. Tap an item to try it on.`
 						else "Pick a kitten in your Bag to dress it."
 				end,
 			}),
-			create("ScrollingFrame")({
-				Name = "Items",
+			create("Frame")({
+				Name = "Body",
 				LayoutOrder = 3,
-				Size = UDim2.new(1, 0, 1, -(TAB_HEIGHT + NOTE_HEIGHT + 16)),
+				Size = UDim2.new(1, 0, 1, -(TAB_HEIGHT + NOTE_HEIGHT + GAP * 2)),
 				BackgroundTransparency = 1,
-				AutomaticCanvasSize = Enum.AutomaticSize.Y,
-				CanvasSize = UDim2.new(),
-				ScrollBarThickness = 8,
-				ScrollBarImageColor3 = Theme.PinkDark,
-				VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
 
-				create("UIPadding")({
-					PaddingTop = UDim.new(0, 4),
-					PaddingBottom = UDim.new(0, 8),
-					PaddingLeft = UDim.new(0, 4),
-					PaddingRight = UDim.new(0, 12),
-				}),
 				create("UIListLayout")({
-					Padding = UDim.new(0, 8),
+					Padding = UDim.new(0, GAP),
 					SortOrder = Enum.SortOrder.LayoutOrder,
+					FillDirection = function()
+						return if isNarrow()
+							then Enum.FillDirection.Vertical
+							else Enum.FillDirection.Horizontal
+					end,
 				}),
-				indexes(visibleRows, function(value, key)
-					return row(props, value, key)
-				end),
-				indexes(furEditors, function(name, kittenId)
-					return FurEditor({
-						KittenName = name(),
-						Initial = props.FurStyleOf(kittenId),
-						OnApply = function(colors, speed)
-							props.OnApplyFur(kittenId, colors, speed)
+				create("Frame")({
+					Name = "Preview",
+					LayoutOrder = 1,
+					Size = function()
+						return if isNarrow()
+							then UDim2.new(1, 0, 0, NARROW_PREVIEW_HEIGHT)
+							else UDim2.new(0, previewWidth(), 1, 0)
+					end,
+					BackgroundTransparency = 1,
+
+					KittenPreview({
+						Kitten = props.Kitten,
+						Worn = function()
+							return withPreview(props.KittenWorn(), "Kitten")
 						end,
-					})
-				end),
+						ReducedMotion = props.ReducedMotion,
+						Compact = isShort,
+						Size = UDim2.fromScale(1, 1),
+					}),
+					create("Frame")({
+						Name = "CafeSide",
+						Size = UDim2.fromScale(1, 1),
+						BackgroundTransparency = 1,
+						Visible = function()
+							return currentTab() == "Cafe"
+						end,
+
+						CafePreview({
+							Look = function()
+								return withPreview(props.CafeLook(), "Cafe")
+							end,
+							Name = props.CafeName,
+							Size = UDim2.fromScale(1, 1),
+						}),
+					}),
+				}),
+				create("ScrollingFrame")({
+					Name = "Items",
+					LayoutOrder = 2,
+					Size = function()
+						return if isNarrow()
+							then UDim2.new(1, 0, 1, -(NARROW_PREVIEW_HEIGHT + GAP))
+							else UDim2.new(1, -(previewWidth() + GAP), 1, 0)
+					end,
+					BackgroundTransparency = 1,
+					AutomaticCanvasSize = Enum.AutomaticSize.Y,
+					CanvasSize = UDim2.new(),
+					ScrollBarThickness = 8,
+					ScrollBarImageColor3 = Theme.PinkDark,
+					VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
+
+					create("UIPadding")({
+						PaddingTop = UDim.new(0, 4),
+						PaddingBottom = UDim.new(0, 8),
+						PaddingLeft = UDim.new(0, 4),
+						PaddingRight = UDim.new(0, 12),
+					}),
+					create("UIListLayout")({
+						Padding = UDim.new(0, GAP),
+						SortOrder = Enum.SortOrder.LayoutOrder,
+					}),
+					indexes(visibleRows, function(value, key)
+						return row(props, value, key, previewedId, function(itemId)
+							previewedId(itemId)
+						end)
+					end),
+					indexes(furEditors, function(name, kittenId)
+						return FurEditor({
+							KittenName = name(),
+							Initial = props.FurStyleOf(kittenId),
+							OnApply = function(colors, speed)
+								props.OnApplyFur(kittenId, colors, speed)
+							end,
+						})
+					end),
+				}),
 			}),
 		}),
 	})

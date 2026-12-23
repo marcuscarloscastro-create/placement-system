@@ -197,24 +197,27 @@ describe("VisitServerService", function()
 	end)
 
 	describe("Refresh", function()
-		it("lists each cafe owner with level and Hearts, and writes their plot's sign", function()
-			const owner = newOwner("Ann")
-			const visitor = newOwner("Ben")
-			VisitServerService:GiveHeartAt(visitor, owner.UserId, 20000 * DAY)
+		it(
+			"lists each cafe owner with level and Hearts, and writes their plot's sign with coins a second",
+			function()
+				const owner = newOwner("Ann")
+				const visitor = newOwner("Ben")
+				VisitServerService:GiveHeartAt(visitor, owner.UserId, 20000 * DAY)
 
-			VisitServerService:Refresh()
+				VisitServerService:Refresh()
 
-			const board = VisitSharedService.getBoard()
-			const row = board[tostring(owner.UserId)]
-			expect(row ~= nil).toBe(true)
-			expect((row :: any).Name).toBe("Ann")
-			expect((row :: any).Hearts).toBe(1)
-			expect((row :: any).Level).toBe(1)
-			expect((row :: any).IncomePerSecond).toBeGreaterThan(0)
-			const plotNumber = PlotServerService:GetPlotNumberOf(owner.UserId) :: number
-			expect(calls.Signs[plotNumber]).toContain("Ann")
-			expect(calls.Signs[plotNumber]).toContain("1 Heart")
-		end)
+				const board = VisitSharedService.getBoard()
+				const row = board[tostring(owner.UserId)]
+				expect(row ~= nil).toBe(true)
+				expect((row :: any).Name).toBe("Ann")
+				expect((row :: any).Hearts).toBe(1)
+				expect((row :: any).Level).toBe(1)
+				expect((row :: any).IncomePerSecond).toBeGreaterThan(0)
+				const plotNumber = PlotServerService:GetPlotNumberOf(owner.UserId) :: number
+				expect(calls.Signs[plotNumber]).toContain("Ann")
+				expect(calls.Signs[plotNumber]).toContain("coins/s")
+			end
+		)
 
 		it("takes a player's cafe off the board and resets the sign when they leave", function()
 			const owner = newOwner("Ann")

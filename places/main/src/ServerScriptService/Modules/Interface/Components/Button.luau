@@ -16,7 +16,7 @@ export type Props = {
 	-- A disabled button still takes presses, so its parent can show why.
 	IsDisabled: (() -> boolean)?,
 	Size: (UDim2 | () -> UDim2)?,
-	Position: UDim2?,
+	Position: (UDim2 | () -> UDim2)?,
 	AnchorPoint: Vector2?,
 	LayoutOrder: number?,
 	TextSize: number?,

@@ -1,5 +1,6 @@
 --!strict
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
+const afterEach = JestGlobals.afterEach
 const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
@@ -113,5 +114,67 @@ describe("KittenServerService", function()
 
 		expect(merged).toBe(false)
 		expect(ids(kittensOf(player))).toEqual({ "a", "b", "c" })
+	end)
+
+	describe("renaming", function()
+		-- Roblox's filter can't run here: this one hides the word "heck".
+		local function installFilter(filter: KittenServerService.NameFilter?)
+			KittenServerService:SetNameFilter(filter or function(_player, text)
+				return (string.gsub(text, "heck", "####"))
+			end)
+		end
+
+		afterEach(function()
+			KittenServerService:SetNameFilter(nil)
+		end)
+
+		it("gives the kitten the trimmed name and clears it with an empty one", function()
+			installFilter()
+			const player = newPlayer({ { "a", "Siamese", "Resting" } })
+
+			const named, saved = KittenServerService:RenameKitten(player, "a", "  Mochi ")
+			const nickname = kittensOf(player).a.Nickname
+			KittenServerService:RenameKitten(player, "a", "")
+
+			expect(named).toBe(true)
+			expect(saved).toBe("Mochi")
+			expect(nickname).toBe("Mochi")
+			expect(kittensOf(player).a.Nickname).toBeNil()
+		end)
+
+		it.each({
+			{ Case = "a name the filter would change", Name = "oh heck" :: any },
+			{ Case = "a name that is too long", Name = string.rep("a", 17) :: any },
+			{ Case = "something that isn't text", Name = 5 :: any },
+		})("refuses $Case", function(row)
+			installFilter()
+			const player = newPlayer({ { "a", "Siamese", "Resting" } })
+
+			const named = KittenServerService:RenameKitten(player, "a", row.Name)
+
+			expect(named).toBe(false)
+			expect(kittensOf(player).a.Nickname).toBeNil()
+		end)
+
+		it("refuses a name it could not check", function()
+			installFilter(function()
+				return nil
+			end)
+			const player = newPlayer({ { "a", "Siamese", "Resting" } })
+
+			const named = KittenServerService:RenameKitten(player, "a", "Mochi")
+
+			expect(named).toBe(false)
+			expect(kittensOf(player).a.Nickname).toBeNil()
+		end)
+
+		it("refuses a kitten the player doesn't have", function()
+			installFilter()
+			const player = newPlayer({ { "a", "Siamese", "Resting" } })
+
+			const named = KittenServerService:RenameKitten(player, "zz", "Mochi")
+
+			expect(named).toBe(false)
+		end)
 	end)
 end)

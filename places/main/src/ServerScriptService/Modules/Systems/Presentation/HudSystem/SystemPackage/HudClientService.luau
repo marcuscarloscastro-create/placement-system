@@ -2,7 +2,7 @@
 
 const Charm = require("@game/ReplicatedStorage/Packages/Charm")
 
-export type PanelName = "Shop" | "Backpack" | "Upgrades" | "Wardrobe" | "Daily" | "Visit"
+export type PanelName = "Shop" | "Backpack" | "Upgrades" | "Wardrobe" | "Daily" | "Visit" | "Rename"
 
 local Module = {}
 

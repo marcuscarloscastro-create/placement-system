@@ -16,6 +16,12 @@ const NUMBER_CASES: { { any } } = {
 	{ 12_345_678, "12.3M" },
 }
 
+const RATE_CASES: { { any } } = {
+	{ 5, "5" },
+	{ 6.26, "6.3" },
+	{ 48.04, "48" },
+}
+
 const DURATION_CASES: { { any } } = {
 	{ 0, "0s" },
 	{ 59, "59s" },
@@ -35,6 +41,10 @@ const CLOCK_CASES: { { any } } = {
 describe("Format", function()
 	it.each(NUMBER_CASES)("shows %d as %s", function(value: number, expected: string)
 		expect(Format.number(value)).toBe(expected)
+	end)
+
+	it.each(RATE_CASES)("shows a rate of %f as %s", function(value: number, expected: string)
+		expect(Format.rate(value)).toBe(expected)
 	end)
 
 	it.each(DURATION_CASES)("shows %d seconds as %s", function(seconds: number, expected: string)

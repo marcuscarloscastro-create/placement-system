@@ -13,7 +13,9 @@ function Module:Init()
 	CafeServerService:SetUpgradeProvider(function(data)
 		return {
 			Seats = data.SeatCount,
-			PriceMultiplier = UpgradeCatalog.getMenuMultiplier(data.MenuLevel),
+			-- Menu raises coins a second, so the HUD figure matches what it
+			-- earns; orders only carry the income boost.
+			PriceMultiplier = UpgradeCatalog.INCOME_BOOST,
 			DecorMultiplier = UpgradeCatalog.getDecorMultiplier(data.DecorLevel),
 		}
 	end)

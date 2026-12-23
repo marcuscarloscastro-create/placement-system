@@ -13,6 +13,7 @@ const VideCharm = require("@game/ReplicatedStorage/Packages/VideCharm")
 
 const BackpackPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/BackpackPanel")
+const BackpackSections = require("@game/ServerScriptService/Modules/Interface/BackpackSections")
 const Button = require("@game/ServerScriptService/Modules/Interface/Components/Button")
 const CoinCounter = require("@game/ServerScriptService/Modules/Interface/Components/CoinCounter")
 const DailyRewardPanel =
@@ -26,6 +27,7 @@ const ItemActionBar =
 const ItemTile = require("@game/ServerScriptService/Modules/Interface/Components/ItemTile")
 const OfflinePayPopup =
 	require("@game/ServerScriptService/Modules/Interface/Components/OfflinePayPopup")
+const RenamePanel = require("@game/ServerScriptService/Modules/Interface/Components/RenamePanel")
 const Screen = require("@game/ServerScriptService/Modules/Interface/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
 const TradePanel = require("@game/ServerScriptService/Modules/Interface/Components/TradePanel")
@@ -76,8 +78,14 @@ const EggTypes =
 const FurStyle = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
 )
+const HotbarRules = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/HudSystem/SystemPackage/HotbarRules"
+)
 const HudClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/HudSystem/SystemPackage/HudClientService"
+)
+const HudNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/HudSystem/SystemPackage/HudNetwork"
 )
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
@@ -87,6 +95,9 @@ const KittenMerge = require(
 )
 const KittenModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
+)
+const KittenNameRules = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenNameRules"
 )
 const KittenNetwork = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenNetwork"
@@ -139,6 +150,7 @@ const mount = Vide.mount
 const show = Vide.show
 const source = Vide.source
 const switch = Vide.switch
+const untrack = Vide.untrack
 
 const SHOP_TAG = "EggShop"
 const RAIL_BUTTON_WIDTH = 110
@@ -207,7 +219,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 		if kitten and breed then
 			table.insert(kittens, {
 				Id = id,
-				Name = breed.DisplayName,
+				Name = kitten.Nickname or breed.DisplayName,
 				BreedId = breed.Id,
 				Rarity = breed.Rarity,
 				Job = kitten.Job,
@@ -241,6 +253,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 			Name = kitten.Name,
 			Color = KittenCatalog.getRarityInfo(kitten.Rarity).Color,
 			Model = KittenModels.get(kitten.BreedId),
+			Rarity = kitten.Rarity,
 			Badge = if kitten.Job ~= "Resting"
 				then kitten.Job :: string
 				elseif kitten.IsFluffier then "Fluffier"
@@ -254,6 +267,27 @@ const getItems = Charm.computed(function()
 	return buildItems(DataClientService.getMyData())
 end)
 
+-- What the hotbar shows: the player's pins, or their eggs until they pin.
+const getHotbarItems = Charm.computed(function()
+	const data = DataClientService.getMyData()
+	const byId: { [string]: TileItem } = {}
+	const eggIds = {}
+	for _, item in getItems() do
+		byId[item.Id] = item
+		if item.Kind == "Egg" then
+			table.insert(eggIds, item.Id)
+		end
+	end
+	const shown: { TileItem } = {}
+	const ids = HotbarRules.resolve(data and data.Hotbar, eggIds, function(itemId)
+		return byId[itemId] ~= nil
+	end)
+	for _, id in ids do
+		table.insert(shown, byId[id])
+	end
+	return shown
+end)
+
 local function countWorking(data: PlayerData): number
 	local count = 0
 	for _, kitten in data.Kittens do
@@ -264,10 +298,8 @@ local function countWorking(data: PlayerData): number
 	return count
 end
 
-local function getIncomePerSecond(data: PlayerData?): number
-	if not data then
-		return 0
-	end
+-- Coins a second the cafe would earn at the given Decor and Menu levels.
+local function getIncomeAt(data: PlayerData, decorLevel: number, menuLevel: number): number
 	const cuteness = {}
 	for _, kitten in data.Kittens do
 		if kitten and kitten.Job == "Working" then
@@ -276,8 +308,33 @@ local function getIncomePerSecond(data: PlayerData?): number
 	end
 	return CafeRules.getIncomePerSecond(
 		cuteness,
-		UpgradeCatalog.getDecorMultiplier(data.DecorLevel)
+		UpgradeCatalog.getIncomeMultiplier(decorLevel, menuLevel)
 	)
+end
+
+local function getIncomePerSecond(data: PlayerData?): number
+	if not data then
+		return 0
+	end
+	return getIncomeAt(data, data.DecorLevel, data.MenuLevel)
+end
+
+-- What buying the next level of an upgrade changes, or nil at the top level.
+local function describeChange(id: string, level: number, data: PlayerData): string?
+	if id == "Decor" then
+		return `{Format.rate(getIncomeAt(data, level, data.MenuLevel))} to {Format.rate(
+			getIncomeAt(data, level + 1, data.MenuLevel)
+		)} coins/s`
+	elseif id == "Menu" then
+		return `{Format.rate(getIncomeAt(data, data.DecorLevel, level))} to {Format.rate(
+			getIncomeAt(data, data.DecorLevel, level + 1)
+		)} coins/s`
+	end
+	const unit = if id == "Houses"
+		then "cat houses"
+		elseif id == "Spots" then "kitten spots"
+		else "seats"
+	return `{level} to {level + 1} {unit}`
 end
 
 local function buildUpgradeRows(data: PlayerData?): { UpgradesPanel.UpgradeRow }
@@ -295,6 +352,7 @@ local function buildUpgradeRows(data: PlayerData?): { UpgradesPanel.UpgradeRow }
 			Level = level,
 			MaxLevel = info.MaxLevel,
 			Cost = UpgradeCatalog.getCost(info, level),
+			Change = if level < info.MaxLevel then describeChange(id, level, data) else nil,
 		})
 	end
 	return rows
@@ -312,6 +370,8 @@ local function buildRobuxRows(data: PlayerData?): { UpgradesPanel.RobuxRow }
 			Name = "+1 Cat House",
 			Description = "Build a cat house right away",
 			Price = extraHouse.Robux,
+			Model = EggTypes.CatHouse,
+			Badge = "+1",
 			Reason = if data.HouseCount >= MonetizationCatalog.MAX_HOUSES
 				then "All houses built"
 				elseif not MonetizationCatalog.isConfigured(extraHouse.ProductId) then "Coming soon"
@@ -322,6 +382,8 @@ local function buildRobuxRows(data: PlayerData?): { UpgradesPanel.RobuxRow }
 			Name = "Bigger Nursery",
 			Description = `{MonetizationCatalog.BIGGER_NURSERY_HOUSES} more cat houses, forever`,
 			Price = nursery.Robux,
+			Model = EggTypes.CatHouse,
+			Badge = `+{MonetizationCatalog.BIGGER_NURSERY_HOUSES}`,
 			Reason = if data.HasBiggerNursery
 				then "Owned"
 				elseif not MonetizationCatalog.isConfigured(nursery.GamePassId) then "Coming soon"
@@ -334,12 +396,19 @@ const SHOP_EGGS: { EggShopPanel.EggCard } = {}
 for index = 1, #KittenCatalog.Rarities do
 	const tier: Rarity = KittenCatalog.Rarities[index]
 	const egg = EggCatalog.getEgg(tier)
-	const odds = {}
+	const groups = {}
 	for _, entry in egg.Odds do
-		table.insert(
-			odds,
-			`{math.round(entry.Chance * 100)}% {KittenCatalog.getRarityInfo(entry.Rarity).DisplayName}`
-		)
+		const info = KittenCatalog.getRarityInfo(entry.Rarity)
+		const kittens = {}
+		for _, breed in KittenCatalog.getBreedsOfRarity(entry.Rarity) do
+			table.insert(kittens, { Id = breed.Id, Name = breed.DisplayName })
+		end
+		table.insert(groups, {
+			RarityName = info.DisplayName,
+			Color = info.Color,
+			Percent = math.round(entry.Chance * 100),
+			Kittens = kittens,
+		})
 	end
 	table.insert(SHOP_EGGS, {
 		Tier = tier :: string,
@@ -347,7 +416,7 @@ for index = 1, #KittenCatalog.Rarities do
 		Price = egg.Price,
 		HatchSeconds = egg.HatchSeconds,
 		Color = KittenCatalog.getRarityInfo(tier).Color,
-		Odds = table.concat(odds, ", "),
+		Groups = groups,
 	})
 end
 
@@ -384,13 +453,26 @@ local function buildWardrobeRows(
 	return rows
 end
 
--- Looked up when the shop opens: right after joining, the egg models may
--- still be arriving.
+-- Looked up when the shop opens: right after joining, the egg and kitten
+-- models may still be arriving.
 local function withModels(cards: { EggShopPanel.EggCard }): { EggShopPanel.EggCard }
 	const withModel = {}
 	for _, card in cards do
 		const copy = table.clone(card)
 		copy.Model = EggTypes.Eggs:FindFirstChild(card.Tier) :: Model?
+		const groups = {}
+		for _, group in card.Groups do
+			const groupCopy = table.clone(group)
+			const kittens = {}
+			for _, kitten in group.Kittens do
+				const kittenCopy = table.clone(kitten)
+				kittenCopy.Model = KittenModels.get(kitten.Id)
+				table.insert(kittens, kittenCopy)
+			end
+			groupCopy.Kittens = kittens
+			table.insert(groups, groupCopy)
+		end
+		copy.Groups = groups
 		table.insert(withModel, copy)
 	end
 	return withModel
@@ -459,14 +541,14 @@ local function splitOffer(offered: { TradeTypes.ItemView }): ({ string }, { stri
 end
 
 local function selectSlot(index: number)
-	const item = getItems()[index]
+	const item = getHotbarItems()[index]
 	if item then
 		HudClientService:SelectItem(item.Id)
 	end
 end
 
 local function cycleSlot(step: number)
-	const items = getItems()
+	const items = getHotbarItems()
 	const count = math.min(#items, Hotbar.SLOT_COUNT)
 	if count == 0 then
 		return
@@ -572,6 +654,7 @@ end
 local function app(): ScreenGui
 	const data = VideCharm.useSignalState(DataClientService.getMyData)
 	const items = VideCharm.useSignalState(getItems)
+	const hotbarItems = VideCharm.useSignalState(getHotbarItems)
 	const selectedId = VideCharm.useSignalState(HudClientService.getSelectedItemId)
 	const openPanel = VideCharm.useSignalState(HudClientService.getOpenPanel)
 	const reveal = VideCharm.useSignalState(getReveal)
@@ -739,6 +822,73 @@ local function app(): ScreenGui
 	local function getRarityName(breedId: string): string
 		const breed = KittenCatalog.getBreed(breedId)
 		return if breed then KittenCatalog.getRarityInfo(breed.Rarity).DisplayName else ""
+	end
+
+	const backpackSections = derive(function()
+		return BackpackSections.build(items())
+	end)
+
+	-- The hotbar slot of each pinned item, by id.
+	const pinnedSlots = derive(function()
+		const slots: { [string]: number } = {}
+		for slot, item in hotbarItems() do
+			slots[item.Id] = slot
+		end
+		return slots
+	end)
+
+	local function pinState(): BackpackPanel.PinState
+		const id = selectedId()
+		if not id or not selected() then
+			return "NoneSelected"
+		elseif pinnedSlots()[id] then
+			return "Pinned"
+		end
+		return if #hotbarItems() >= HotbarRules.SLOT_COUNT then "Full" else "Free"
+	end
+
+	-- Pins the selected item to the hotbar, or takes it off. The request carries
+	-- the whole list, so items that are gone are dropped from the save.
+	local function togglePin()
+		const id = selectedId()
+		if not id then
+			return
+		end
+		const shown = {}
+		for _, item in hotbarItems() do
+			table.insert(shown, item.Id)
+		end
+		const nextShown, changed = HotbarRules.toggle(shown, id)
+		if changed then
+			invoke(HudNetwork.SetHotbar, nextShown)
+		end
+	end
+
+	-- The kitten being renamed, whether the server is checking a name, and why
+	-- the last name was refused.
+	const renameTarget = source(nil :: string?)
+	const renameBusy = source(false)
+	const renameMessage = source(nil :: string?)
+
+	local function requestRename(kittenId: string, name: string)
+		if renameBusy() then
+			return
+		end
+		renameBusy(true)
+		renameMessage(nil)
+		task.spawn(function()
+			const reached, accepted, text = pcall(function()
+				return KittenNetwork.RenameKitten:InvokeServer(kittenId, name)
+			end)
+			renameBusy(false)
+			if reached and accepted then
+				HudClientService:OpenPanel(nil)
+			elseif reached then
+				renameMessage(if typeof(text) == "string" then text else "That name didn't work.")
+			else
+				renameMessage("Couldn't reach the server. Try again.")
+			end
+		end)
 	end
 
 	-- The kitten a first Merge press is waiting on, and when it was pressed.
@@ -1052,6 +1202,9 @@ local function app(): ScreenGui
 				if not breed then
 					return nil
 				end
+				if kitten.Nickname then
+					return kitten.Nickname
+				end
 				-- A Fluffier title is longer, so its rarity moves to the hint.
 				if kitten.IsFluffier then
 					return `Fluffier {breed.DisplayName}`
@@ -1071,6 +1224,17 @@ local function app(): ScreenGui
 				const kitten = current.Kitten :: any
 				if isMergeArmed(kitten.Id) then
 					return "Uses up 2 more kittens."
+				end
+				if kitten.Nickname then
+					const breed = KittenCatalog.getBreed(kitten.BreedId)
+					const kind = `{if kitten.IsFluffier then "Fluffier " else ""}{if breed
+						then breed.DisplayName
+						else ""}`
+					return `{kind}, {getRarityName(kitten.BreedId)}. {if kitten.Job
+							== "Working"
+						then "Working"
+						elseif kitten.Job == "Following" then "Following"
+						else "Resting"}.`
 				end
 				return if kitten.Job == "Working"
 					then "Working in your cafe."
@@ -1147,6 +1311,19 @@ local function app(): ScreenGui
 				})
 				return actions
 			end,
+			CanRename = function()
+				const current = selected()
+				return current ~= nil and current.Kitten ~= nil
+			end,
+			OnRename = function()
+				const current = selected()
+				const kitten = current and current.Kitten
+				if kitten then
+					renameTarget(kitten.Id)
+					renameMessage(nil)
+					HudClientService:OpenPanel("Rename")
+				end
+			end,
 			Position = function()
 				const slot = hotbarSlot()
 				return UDim2.new(0.5, 0, 1, -(slot + 12) - 20)
@@ -1155,7 +1332,7 @@ local function app(): ScreenGui
 		}),
 
 		Hotbar.component({
-			Items = items,
+			Items = hotbarItems,
 			SelectedId = selectedId,
 			OnSelect = function(itemId)
 				HudClientService:SelectItem(itemId)
@@ -1259,8 +1436,36 @@ local function app(): ScreenGui
 						const current = selected()
 						const kitten = current and current.Kitten
 						const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
-						return if breed then breed.DisplayName else nil
+						return if kitten and breed
+							then kitten.Nickname or breed.DisplayName
+							else nil
 					end,
+					Kitten = function()
+						const current = selected()
+						const kitten = current and current.Kitten
+						const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+						if not kitten or not breed then
+							return nil
+						end
+						return {
+							Key = kitten.Id,
+							Model = KittenModels.get(kitten.BreedId),
+							Name = kitten.Nickname or breed.DisplayName,
+						}
+					end,
+					KittenWorn = function()
+						const current = selected()
+						const kitten = current and current.Kitten
+						return if kitten and kitten.Cosmetics then kitten.Cosmetics else {}
+					end,
+					CafeLook = function()
+						const current = data()
+						return if current then current.CafeLook else {}
+					end,
+					CafeName = function()
+						return `{Players.LocalPlayer.Name}'s Cafe`
+					end,
+					ReducedMotion = GuiService.ReducedMotionEnabled,
 					OnBuy = function(itemId)
 						invoke(CosmeticsNetwork.BuyCosmetic, itemId)
 					end,
@@ -1282,7 +1487,7 @@ local function app(): ScreenGui
 							and breed
 							and KittenCatalog.getRarityInfo(breed.Rarity).IsRainbow
 						then
-							return { Id = kitten.Id, Name = breed.DisplayName }
+							return { Id = kitten.Id, Name = kitten.Nickname or breed.DisplayName }
 						end
 						return nil
 					end,
@@ -1299,6 +1504,32 @@ local function app(): ScreenGui
 					end,
 					Viewport = Screen.viewport,
 				})
+			end,
+			Rename = function()
+				return untrack(function()
+					const kittenId = renameTarget() or ""
+					const current = data()
+					const kitten = current and current.Kittens[kittenId]
+					const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+					return RenamePanel({
+						Breed = if breed then breed.DisplayName else "Kitten",
+						Model = if kitten then KittenModels.get(kitten.BreedId) else nil,
+						Color = if breed
+							then KittenCatalog.getRarityInfo(breed.Rarity).Color
+							else Theme.SlotFill,
+						Initial = if kitten then kitten.Nickname or "" else "",
+						MaxLength = KittenNameRules.MAX_LENGTH,
+						Message = renameMessage,
+						IsBusy = renameBusy,
+						OnSave = function(name)
+							requestRename(kittenId, name)
+						end,
+						OnClose = function()
+							HudClientService:OpenPanel(nil)
+						end,
+						Viewport = Screen.viewport,
+					})
+				end)
 			end,
 			Visit = function()
 				return VisitPanel({
@@ -1320,11 +1551,23 @@ local function app(): ScreenGui
 			end,
 			Backpack = function()
 				return BackpackPanel({
-					Items = items,
+					Sections = backpackSections,
 					SelectedId = selectedId,
 					OnSelect = function(itemId)
 						HudClientService:SelectItem(itemId)
 					end,
+					PinnedSlots = pinnedSlots,
+					SelectedName = function()
+						const id = selectedId()
+						for _, item in items() do
+							if item.Id == id then
+								return item.Name
+							end
+						end
+						return nil
+					end,
+					PinState = pinState,
+					OnTogglePin = togglePin,
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
@@ -1409,6 +1652,7 @@ local function app(): ScreenGui
 			return HatchReveal({
 				Reveal = current,
 				ReducedMotion = GuiService.ReducedMotionEnabled,
+				Viewport = Screen.viewport,
 				OnClose = function()
 					setReveal(nil)
 					if revealedKittenId then
@@ -1481,6 +1725,10 @@ function Module:Init()
 			RarityName = info.DisplayName,
 			Tier = rarityRank(breed.Rarity),
 			Color = info.Color,
+			KittenModel = KittenModels.get(breedId),
+			EggModel = EggTypes.Eggs:FindFirstChild(breed.Rarity) :: Model?,
+			Cuteness = KittenCatalog.getCuteness(breedId),
+			WorkSpeed = KittenCatalog.getWorkSpeed(breedId),
 		})
 	end)
 	CurrencyNetwork.OfflinePay.OnClientEvent:Connect(function(coins, secondsAway)

@@ -216,7 +216,7 @@ function Module:Refresh()
 		end
 		const income = CafeRules.getIncomePerSecond(
 			CafeServerService.getWorkingCuteness(data),
-			UpgradeCatalog.getDecorMultiplier(data.DecorLevel)
+			UpgradeCatalog.getIncomeMultiplier(data.DecorLevel, data.MenuLevel)
 		)
 		const row: BoardRow = {
 			UserId = owner.UserId,
@@ -227,7 +227,7 @@ function Module:Refresh()
 			IncomePerSecond = roundToTenth(income),
 		}
 		rows[tostring(owner.UserId)] = row
-		signs[plotNumber] = VisitRules.getSignText(row.Name, row.Level, row.Hearts)
+		signs[plotNumber] = VisitRules.getSignText(row.Name, row.Level, row.IncomePerSecond)
 		table.insert(
 			signature,
 			`{row.UserId}:{row.Name}:{plotNumber}:{row.Level}:{row.Hearts}:{row.IncomePerSecond}`

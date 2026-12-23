@@ -183,7 +183,8 @@ local function makeSkipPrompt(slot: HouseSlot, houseNumber: number): ProximityPr
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = PROMPT_DISTANCE
 	prompt.RequiresLineOfSight = false
-	prompt.ActionText = "Hatch now (R$)"
+	-- U+E002 is the Robux symbol.
+	prompt.ActionText = "Hatch now \u{E002}"
 	prompt.ObjectText = `Cat house {houseNumber}`
 	prompt.UIOffset = Vector2.new(0, 70)
 	prompt.Triggered:Connect(function()

@@ -38,6 +38,7 @@ function Module.items(count: number, workingCount: number): { TileItem }
 			Name = breed.DisplayName,
 			Color = KittenCatalog.getRarityInfo(breed.Rarity).Color,
 			Model = KittenModels.get(breed.Id),
+			Rarity = breed.Rarity,
 			Badge = if index <= workingCount then "Working" else nil,
 		})
 	end

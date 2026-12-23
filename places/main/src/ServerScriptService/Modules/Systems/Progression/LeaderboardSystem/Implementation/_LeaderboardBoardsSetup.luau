@@ -16,9 +16,8 @@ const VisitSharedService = require(
 const VisitTypes =
 	require("@game/ServerScriptService/Modules/Systems/Social/VisitSystem/SystemPackage/VisitTypes")
 
--- Just inside the park's entrance, either side of the path, facing the
--- avenue. Keep in sync with the park in tools/map/park.luau.
-const HEARTS_BOARD_POSITION = Vector3.new(236, 0, 28)
+-- Just inside the park's entrance, beside the path, facing the avenue.
+-- Keep in sync with the park in tools/map/park.luau.
 const INCOME_BOARD_POSITION = Vector3.new(284, 0, 28)
 
 local Module = {}
@@ -48,15 +47,6 @@ function Module:Start()
 	folder.Name = "Leaderboards"
 	folder.Parent = workspace
 
-	LeaderboardServerService:AddBoard({
-		Title = "Most Hearts",
-		Position = HEARTS_BOARD_POSITION,
-		GetEntries = function()
-			return getEntries("Hearts", function(row)
-				return `{row.Hearts} {if row.Hearts == 1 then "Heart" else "Hearts"}`
-			end)
-		end,
-	}, folder)
 	LeaderboardServerService:AddBoard({
 		Title = "Top Income",
 		Position = INCOME_BOARD_POSITION,
