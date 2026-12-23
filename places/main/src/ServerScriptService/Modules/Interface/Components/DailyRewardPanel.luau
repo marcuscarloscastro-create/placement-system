@@ -33,6 +33,11 @@ export type Props = {
 
 const CELL_SIZE = Vector2.new(128, 108)
 const FOOTER_HEIGHT = 112
+-- Below this height the seven days sit in one row and the footer is one line.
+const SHORT_WINDOW = 460
+const SHORT_CELL_SIZE = Vector2.new(72, 104)
+const SHORT_FOOTER_HEIGHT = 60
+const SHORT_CLAIM_WIDTH = 200
 
 -- A second cue besides color, for players who can't tell the colors apart.
 const STATE_TAGS: { [DayState]: string } = {
@@ -51,7 +56,7 @@ local function stateColor(state: DayState): Color3
 	return Theme.PaperShade
 end
 
-local function cell(value: () -> Day, order: number): Frame
+local function cell(value: () -> Day, order: number, isShort: () -> boolean): Frame
 	return create("Frame")({
 		Name = "Day",
 		LayoutOrder = order,
@@ -76,7 +81,9 @@ local function cell(value: () -> Day, order: number): Frame
 			Position = UDim2.fromOffset(8, 6),
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
-			TextSize = 18,
+			TextSize = function()
+				return if isShort() then 16 else 18
+			end,
 			TextColor3 = Theme.Ink,
 			Text = function()
 				return `Day {value().Step}`
@@ -88,7 +95,9 @@ local function cell(value: () -> Day, order: number): Frame
 			Position = UDim2.fromOffset(8, 30),
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
-			TextSize = 22,
+			TextSize = function()
+				return if isShort() then 18 else 22
+			end,
 			TextWrapped = true,
 			TextColor3 = Theme.Ink,
 			Text = function()
@@ -102,7 +111,9 @@ local function cell(value: () -> Day, order: number): Frame
 			AnchorPoint = Vector2.new(0, 1),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 14,
+			TextSize = function()
+				return if isShort() then 13 else 14
+			end,
 			TextColor3 = Theme.Ink,
 			Text = function()
 				return STATE_TAGS[value().State]
@@ -112,6 +123,14 @@ local function cell(value: () -> Day, order: number): Frame
 end
 
 return function(props: Props): Frame
+	local function isShort(): boolean
+		return props.Viewport().Y < SHORT_WINDOW
+	end
+
+	local function footerHeight(): number
+		return if isShort() then SHORT_FOOTER_HEIGHT else FOOTER_HEIGHT
+	end
+
 	return Panel({
 		Title = "Daily Reward",
 		PreferredSize = Vector2.new(600, 520),
@@ -124,7 +143,9 @@ return function(props: Props): Frame
 
 			create("ScrollingFrame")({
 				Name = "Days",
-				Size = UDim2.new(1, 0, 1, -FOOTER_HEIGHT),
+				Size = function()
+					return UDim2.new(1, 0, 1, -footerHeight())
+				end,
 				BackgroundTransparency = 1,
 				AutomaticCanvasSize = Enum.AutomaticSize.Y,
 				CanvasSize = UDim2.new(),
@@ -139,23 +160,44 @@ return function(props: Props): Frame
 					PaddingRight = UDim.new(0, 14),
 				}),
 				create("UIGridLayout")({
-					CellSize = UDim2.fromOffset(CELL_SIZE.X, CELL_SIZE.Y),
-					CellPadding = UDim2.fromOffset(10, 10),
+					CellSize = function()
+						const size = if isShort() then SHORT_CELL_SIZE else CELL_SIZE
+						return UDim2.fromOffset(size.X, size.Y)
+					end,
+					CellPadding = function()
+						return if isShort()
+							then UDim2.fromOffset(6, 6)
+							else UDim2.fromOffset(10, 10)
+					end,
 					HorizontalAlignment = Enum.HorizontalAlignment.Center,
 					SortOrder = Enum.SortOrder.LayoutOrder,
 				}),
 				indexes(props.Days, function(value, key)
-					return cell(value, key)
+					return cell(value, key, isShort)
 				end),
 			}),
 			create("TextLabel")({
 				Name = "Reason",
-				Size = UDim2.new(1, -16, 0, 24),
-				Position = UDim2.new(0.5, 0, 1, -98),
-				AnchorPoint = Vector2.new(0.5, 0),
+				Size = function()
+					return if isShort()
+						then UDim2.new(1, -(SHORT_CLAIM_WIDTH + 24), 0, SHORT_FOOTER_HEIGHT - 8)
+						else UDim2.new(1, -16, 0, 24)
+				end,
+				Position = function()
+					return if isShort() then UDim2.new(0, 8, 1, -4) else UDim2.new(0.5, 0, 1, -98)
+				end,
+				AnchorPoint = function()
+					return if isShort() then Vector2.new(0, 1) else Vector2.new(0.5, 0)
+				end,
 				BackgroundTransparency = 1,
 				FontFace = Theme.BodyFont,
 				TextSize = 18,
+				TextWrapped = true,
+				TextXAlignment = function()
+					return if isShort()
+						then Enum.TextXAlignment.Left
+						else Enum.TextXAlignment.Center
+				end,
 				TextColor3 = Theme.Ink,
 				Text = function()
 					return props.Reason() or "Today's reward is ready!"
@@ -165,9 +207,18 @@ return function(props: Props): Frame
 				Name = "Claim",
 				Text = "Claim",
 				Color = Theme.Green,
-				Size = UDim2.fromOffset(220, Theme.PrimaryTarget),
-				Position = UDim2.new(0.5, 0, 1, -8),
-				AnchorPoint = Vector2.new(0.5, 1),
+				Size = function()
+					return UDim2.fromOffset(
+						if isShort() then SHORT_CLAIM_WIDTH else 220,
+						Theme.PrimaryTarget
+					)
+				end,
+				Position = function()
+					return if isShort() then UDim2.new(1, -8, 1, -4) else UDim2.new(0.5, 0, 1, -8)
+				end,
+				AnchorPoint = function()
+					return if isShort() then Vector2.new(1, 1) else Vector2.new(0.5, 1)
+				end,
 				IsDisabled = function()
 					return props.Reason() ~= nil
 				end,
