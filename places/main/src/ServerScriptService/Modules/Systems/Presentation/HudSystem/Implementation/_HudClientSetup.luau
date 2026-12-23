@@ -98,9 +98,15 @@ const MonetizationCatalog = require(
 const MonetizationNetwork = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/MonetizationSystem/SystemPackage/MonetizationNetwork"
 )
+const MusicNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/MusicSystem/SystemPackage/MusicNetwork"
+)
 const PlayerData = require("@game/ServerScriptService/Modules/Data/PlayerData")
 const PlotClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotClientService"
+)
+const SkyRules = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/SkySystem/SystemPackage/SkyRules"
 )
 const UpgradeCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeCatalog"
@@ -525,6 +531,22 @@ local function app(): ScreenGui
 		return if current then DailyRewardRules.getStatus(current, now()) else nil
 	end)
 
+	const isMusicMuted = derive(function(): boolean
+		const current = data()
+		return current ~= nil and current.MusicMuted
+	end)
+
+	-- What the sky says right now, for the weather chip.
+	const skyText = derive(function(): string
+		const time = now()
+		const weather = SkyRules.getWeather(time)
+		const text = `{weather.DisplayName}  {Format.clockTime(SkyRules.getClockTime(time))}`
+		if weather.CustomerMultiplier <= 1 then
+			return text
+		end
+		return `{text}\nCozy: +{math.round((weather.CustomerMultiplier - 1) * 100)}% customers`
+	end)
+
 	const selected = derive(function(): Selected?
 		const id = selectedId()
 		const current = data()
@@ -594,6 +616,43 @@ local function app(): ScreenGui
 			end,
 
 			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		}),
+
+		create("TextLabel")({
+			Name = "SkyChip",
+			AutomaticSize = Enum.AutomaticSize.XY,
+			Position = UDim2.new(1, -12, 0, 64),
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundColor3 = Theme.Paper,
+			BackgroundTransparency = 0.1,
+			FontFace = Theme.BodyFont,
+			TextSize = 16,
+			TextColor3 = Theme.Ink,
+			Text = skyText,
+
+			create("UICorner")({ CornerRadius = UDim.new(0, 12) }),
+			create("UIPadding")({
+				PaddingTop = UDim.new(0, 6),
+				PaddingBottom = UDim.new(0, 6),
+				PaddingLeft = UDim.new(0, 12),
+				PaddingRight = UDim.new(0, 12),
+			}),
+		}),
+
+		Button({
+			Name = "MusicToggle",
+			Text = function()
+				return if isMusicMuted() then "Music Off" else "Music On"
+			end,
+			Color = function()
+				return if isMusicMuted() then Theme.Disabled else Theme.Pink
+			end,
+			Size = UDim2.fromOffset(120, Theme.MinimumTarget),
+			Position = UDim2.fromOffset(12, 64),
+			TextSize = 20,
+			OnActivate = function()
+				invoke(MusicNetwork.SetMuted, not isMusicMuted())
+			end,
 		}),
 
 		create("Frame")({

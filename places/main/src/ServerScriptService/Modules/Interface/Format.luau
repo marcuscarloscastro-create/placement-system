@@ -30,6 +30,15 @@ function Module.duration(seconds: number): string
 	return `{minutes // 60}h {minutes % 60}m`
 end
 
+-- "8:45 PM", from an hour of the day such as 20.75.
+function Module.clockTime(hours: number): string
+	const totalMinutes = math.floor(hours * 60) % (24 * 60)
+	const hour = totalMinutes // 60
+	const minute = totalMinutes % 60
+	const hour12 = if hour % 12 == 0 then 12 else hour % 12
+	return string.format("%d:%02d %s", hour12, minute, if hour < 12 then "AM" else "PM")
+end
+
 -- "1:05", for countdowns.
 function Module.clock(seconds: number): string
 	const whole = math.max(math.ceil(seconds), 0)

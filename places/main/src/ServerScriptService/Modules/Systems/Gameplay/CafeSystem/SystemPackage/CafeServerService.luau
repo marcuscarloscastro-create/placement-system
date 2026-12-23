@@ -69,6 +69,18 @@ function Module:SetUpgradeProvider(provider: (PlayerData) -> Upgrades)
 	upgradeProvider = provider
 end
 
+local customerBoostProvider: () -> number = function()
+	return 1
+end
+
+--[[
+	Sets how much more (or less) often customers come right now, from outside
+	the player's own upgrades, such as the weather. 1 means no change.
+]]
+function Module:SetCustomerBoostProvider(provider: () -> number)
+	customerBoostProvider = provider
+end
+
 function Module.getUpgrades(data: PlayerData): Upgrades
 	return upgradeProvider(data)
 end
@@ -232,7 +244,11 @@ local function stepCafe(plotNumber: number, cafe: OpenCafe, now: number)
 		totalCuteness += cuteness
 	end
 	const upgrades = upgradeProvider(data)
-	cafe.Simulation:SetUpgrades(upgrades.Seats, upgrades.PriceMultiplier, upgrades.DecorMultiplier)
+	cafe.Simulation:SetUpgrades(
+		upgrades.Seats,
+		upgrades.PriceMultiplier,
+		upgrades.DecorMultiplier * customerBoostProvider()
+	)
 	const deliveries = cafe.Simulation:Step(now, getWorkers(data), totalCuteness)
 	for _, delivery in deliveries do
 		const paid = Module:DeliverOrder(cafe.Owner, delivery.KittenId, delivery.OrderPrice)

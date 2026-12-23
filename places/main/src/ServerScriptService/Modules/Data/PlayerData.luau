@@ -37,6 +37,8 @@ export type PlayerData = {
 	DailyClaims: number,
 	-- Unix seconds when the player last left, or 0 before their first visit.
 	LastOnline: number,
+	-- Whether the player turned the music off.
+	MusicMuted: boolean,
 	HasStarted: boolean,
 	TutorialStep: number,
 }
@@ -64,6 +66,7 @@ function Module.new(): PlayerData
 		LastDailyClaimDay = 0,
 		DailyClaims = 0,
 		LastOnline = 0,
+		MusicMuted = false,
 		HasStarted = false,
 		TutorialStep = 0,
 	}

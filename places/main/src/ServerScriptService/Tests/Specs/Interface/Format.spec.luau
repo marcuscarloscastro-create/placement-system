@@ -24,6 +24,14 @@ const DURATION_CASES: { { any } } = {
 	{ 3900, "1h 5m" },
 }
 
+const CLOCK_CASES: { { any } } = {
+	{ 0, "12:00 AM" },
+	{ 9.5, "9:30 AM" },
+	{ 12, "12:00 PM" },
+	{ 20.75, "8:45 PM" },
+	{ 23.999, "11:59 PM" },
+}
+
 describe("Format", function()
 	it.each(NUMBER_CASES)("shows %d as %s", function(value: number, expected: string)
 		expect(Format.number(value)).toBe(expected)
@@ -31,5 +39,9 @@ describe("Format", function()
 
 	it.each(DURATION_CASES)("shows %d seconds as %s", function(seconds: number, expected: string)
 		expect(Format.duration(seconds)).toBe(expected)
+	end)
+
+	it.each(CLOCK_CASES)("shows hour %f as %s", function(hours: number, expected: string)
+		expect(Format.clockTime(hours)).toBe(expected)
 	end)
 end)
