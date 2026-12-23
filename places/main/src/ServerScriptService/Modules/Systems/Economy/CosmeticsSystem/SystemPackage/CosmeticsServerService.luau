@@ -8,6 +8,12 @@ const CurrencyServerService = require(
 const DataSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataSharedService"
 )
+const FurStyle = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
+)
+const KittenCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
+)
 const KittenTypes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
 )
@@ -177,7 +183,74 @@ function Module:EquipCafeCosmetic(player: Player, slot: unknown, itemId: unknown
 	end)
 end
 
+-- The colors of a request as FurStyle colors, or nil unless every one is valid.
+local function toColors(value: unknown): { Color3 }?
+	if typeof(value) ~= "table" then
+		return nil
+	end
+	const list = value :: { [unknown]: unknown }
+	const count = #list
+	if count < FurStyle.MIN_COLORS or count > FurStyle.MAX_COLORS then
+		return nil
+	end
+	local keys = 0
+	for _ in list do
+		keys += 1
+	end
+	if keys ~= count then
+		return nil
+	end
+	const colors = {}
+	for index = 1, count do
+		const color = FurStyle.parseColor(list[index])
+		if not color then
+			return nil
+		end
+		table.insert(colors, color)
+	end
+	return colors
+end
+
+--[[
+	Sets the fur colors and flow speed of an Ultra Legendary kitten. Returns
+	false, changing nothing, for a kitten the player doesn't have, one whose
+	breed isn't Ultra Legendary, fewer than two or more than six colors, a color
+	that isn't six hex digits, or an unknown speed.
+]]
+function Module:SetFurStyle(
+	player: Player,
+	kittenId: unknown,
+	colors: unknown,
+	speed: unknown
+): boolean
+	const data = DataSharedService:GetData(player.UserId)
+	if not data or typeof(kittenId) ~= "string" or not FurStyle.isSpeed(speed) then
+		return false
+	end
+	const kitten = data.Kittens[kittenId]
+	const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+	const parsed = toColors(colors)
+	if not kitten or not breed or not parsed then
+		return false
+	end
+	if not KittenCatalog.getRarityInfo(breed.Rarity).IsRainbow then
+		return false
+	end
+	const encoded = FurStyle.encode({ Colors = parsed, Speed = speed :: FurStyle.Speed })
+	return DataSharedService:UpdateData(player.UserId, function(current)
+		const nextData = table.clone(current)
+		nextData.Kittens = table.clone(current.Kittens)
+		const updated = table.clone(current.Kittens[kittenId] :: KittenTypes.Kitten)
+		updated.Fur = encoded
+		nextData.Kittens[kittenId] = updated
+		return nextData
+	end)
+end
+
 function Module:Init()
+	CosmeticsNetwork.SetFurStyle.OnServerInvoke = function(player, kittenId, colors, speed)
+		return Module:SetFurStyle(player, kittenId, colors, speed)
+	end
 	CosmeticsNetwork.BuyCosmetic.OnServerInvoke = function(player, itemId)
 		return Module:BuyCosmetic(player, itemId)
 	end

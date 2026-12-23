@@ -28,6 +28,9 @@ const ModelAssetSharedService = require(
 const PlotClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotClientService"
 )
+const RainbowClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/RainbowClientService"
+)
 
 const HOP_HEIGHT = 0.45
 const HOPS_PER_SECOND = 3
@@ -331,6 +334,7 @@ local function renderKittens(view: PlotView, state: CafeState, now: number)
 		end
 		const current = walker :: Walker
 		wearCosmetics(current, state.KittenLooks[id])
+		RainbowClientService:SetStyle(current.Model, state.KittenFurs[id])
 		const alpha = advance(
 			current,
 			`{job.State}@{job.StartedAt}`,

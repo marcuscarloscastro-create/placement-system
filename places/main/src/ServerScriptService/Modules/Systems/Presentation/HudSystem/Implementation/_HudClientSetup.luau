@@ -56,6 +56,9 @@ const EggNetwork =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggNetwork")
 const EggTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
+const FurStyle = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
+)
 const HudClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/HudSystem/SystemPackage/HudClientService"
 )
@@ -703,6 +706,27 @@ local function app(): ScreenGui
 					end,
 					OnTakeOff = function(itemId)
 						setWorn(itemId, selected(), false)
+					end,
+					FurKitten = function()
+						const current = selected()
+						const kitten = current and current.Kitten
+						const breed = kitten and KittenCatalog.getBreed(kitten.BreedId)
+						if
+							kitten
+							and breed
+							and KittenCatalog.getRarityInfo(breed.Rarity).IsRainbow
+						then
+							return { Id = kitten.Id, Name = breed.DisplayName }
+						end
+						return nil
+					end,
+					FurStyleOf = function(kittenId)
+						const current = data()
+						const kitten = current and current.Kittens[kittenId]
+						return (kitten and FurStyle.decode(kitten.Fur)) or FurStyle.getDefault()
+					end,
+					OnApplyFur = function(kittenId, colors, speed)
+						invoke(CosmeticsNetwork.SetFurStyle, kittenId, colors, speed)
 					end,
 					OnClose = function()
 						HudClientService:OpenPanel(nil)

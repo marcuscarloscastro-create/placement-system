@@ -12,5 +12,8 @@ Module.BuyCosmeticWithRobux = script.BuyCosmeticWithRobux :: RemoteFunction
 Module.EquipKittenCosmetic = script.EquipKittenCosmetic :: RemoteFunction
 -- (slot, itemId): the same for the cafe.
 Module.EquipCafeCosmetic = script.EquipCafeCosmetic :: RemoteFunction
+-- (kittenId, colors, speed): sets an Ultra Legendary kitten's fur colors, as
+-- six-digit hex strings, and how fast they flow.
+Module.SetFurStyle = script.SetFurStyle :: RemoteFunction
 
 return Module

@@ -2,8 +2,13 @@
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const FurStyle = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
+)
+
 const Button = require("./Button")
 const Format = require("../Format")
+const FurEditor = require("./FurEditor")
 const Panel = require("./Panel")
 const Theme = require("../Theme")
 
@@ -13,6 +18,13 @@ const indexes = Vide.indexes
 const source = Vide.source
 
 export type Kind = "Kitten" | "Cafe"
+
+type Tab = "Kitten" | "Cafe" | "Fur"
+
+export type FurKitten = {
+	Id: string,
+	Name: string,
+}
 
 export type Row = {
 	Id: string,
@@ -37,6 +49,12 @@ export type Props = {
 	OnBuyRobux: (itemId: string) -> (),
 	OnWear: (itemId: string) -> (),
 	OnTakeOff: (itemId: string) -> (),
+	-- The picked kitten when it is Ultra Legendary and so has its own fur
+	-- colors, else nil.
+	FurKitten: () -> FurKitten?,
+	-- The fur style a kitten has now; read when the editor opens.
+	FurStyleOf: (kittenId: string) -> FurStyle.FurStyle,
+	OnApplyFur: (kittenId: string, colors: { string }, speed: FurStyle.Speed) -> (),
 	OnClose: () -> (),
 	Viewport: () -> Vector2,
 }
@@ -173,7 +191,7 @@ local function tab(text: string, isSelected: () -> boolean, onActivate: () -> ()
 	return Button({
 		Name = text,
 		Text = text,
-		Size = UDim2.new(0.5, -5, 0, TAB_HEIGHT),
+		Size = UDim2.new(1 / 3, -7, 0, TAB_HEIGHT),
 		Color = function()
 			return if isSelected() then Theme.Pink else Theme.Disabled
 		end,
@@ -182,7 +200,7 @@ local function tab(text: string, isSelected: () -> boolean, onActivate: () -> ()
 end
 
 return function(props: Props): Frame
-	const currentTab = source("Kitten" :: Kind)
+	const currentTab = source("Kitten" :: Tab)
 
 	const visibleRows = derive(function()
 		const wanted = currentTab()
@@ -195,9 +213,15 @@ return function(props: Props): Frame
 		return rows
 	end)
 
+	-- Keyed by kitten, so picking another kitten starts a fresh editor.
+	const furEditors = derive(function(): { [string]: string }
+		const kitten = props.FurKitten()
+		return if currentTab() == "Fur" and kitten then { [kitten.Id] = kitten.Name } else {}
+	end)
+
 	return Panel({
 		Title = "Wardrobe",
-		PreferredSize = Vector2.new(640, 560),
+		PreferredSize = Vector2.new(640, 640),
 		Viewport = props.Viewport,
 		OnClose = props.OnClose,
 		Content = create("Frame")({
@@ -229,6 +253,11 @@ return function(props: Props): Frame
 				end, function()
 					currentTab("Cafe")
 				end),
+				tab("Fur", function()
+					return currentTab() == "Fur"
+				end, function()
+					currentTab("Fur")
+				end),
 			}),
 			create("TextLabel")({
 				Name = "Note",
@@ -242,6 +271,11 @@ return function(props: Props): Frame
 				Text = function()
 					if currentTab() == "Cafe" then
 						return "Changes how your cafe looks."
+					elseif currentTab() == "Fur" then
+						const kitten = props.FurKitten()
+						return if kitten
+							then `Fur colors: {kitten.Name}`
+							else "Pick an Ultra Legendary kitten in your Bag."
 					end
 					const name = props.KittenName()
 					return if name
@@ -272,6 +306,15 @@ return function(props: Props): Frame
 				}),
 				indexes(visibleRows, function(value, key)
 					return row(props, value, key)
+				end),
+				indexes(furEditors, function(name, kittenId)
+					return FurEditor({
+						KittenName = name(),
+						Initial = props.FurStyleOf(kittenId),
+						OnApply = function(colors, speed)
+							props.OnApplyFur(kittenId, colors, speed)
+						end,
+					})
 				end),
 			}),
 		}),

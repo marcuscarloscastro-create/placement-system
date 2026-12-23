@@ -6,6 +6,9 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const CosmeticCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticCatalog"
 )
+const FurStyle = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
+)
 const WardrobePanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/WardrobePanel")
 
@@ -20,6 +23,8 @@ const CONTROLS = {
 			OwnsItems = UILabs.Ordered(true, 3),
 			-- Before the products are created in the Dashboard, they read "Coming soon".
 			HasRobuxProducts = UILabs.Ordered(false, 4),
+			-- On the Fur tab, an Ultra Legendary kitten shows the color editor.
+			HasUltraKitten = UILabs.Ordered(true, 5),
 		}),
 		1
 	),
@@ -40,6 +45,7 @@ type StoryProps = {
 			KittenName: () -> string,
 			OwnsItems: () -> boolean,
 			HasRobuxProducts: () -> boolean,
+			HasUltraKitten: () -> boolean,
 		},
 		Preview: {
 			Width: () -> number,
@@ -91,6 +97,17 @@ local function story(props: StoryProps)
 		end,
 		OnTakeOff = function(itemId)
 			print(`Take off {itemId}`)
+		end,
+		FurKitten = function()
+			return if controls.Player.HasUltraKitten()
+				then { Id = "u1", Name = "Aurora Angora" }
+				else nil
+		end,
+		FurStyleOf = function()
+			return FurStyle.getDefault()
+		end,
+		OnApplyFur = function(kittenId, colors, speed)
+			print(`Fur of {kittenId}: {table.concat(colors, ",")} at {speed}`)
 		end,
 		OnClose = function()
 			print("Close")

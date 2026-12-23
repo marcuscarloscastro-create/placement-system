@@ -33,6 +33,9 @@ export type Kitten = {
 	Job: KittenJob,
 	-- The cosmetic worn in each kitten slot, by slot name.
 	Cosmetics: { [string]: string }?,
+	-- An Ultra Legendary kitten's fur style, encoded by FurStyle; nil is the
+	-- default rainbow.
+	Fur: string?,
 }
 
 local Module = {}

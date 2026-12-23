@@ -112,6 +112,61 @@ describe("CosmeticsServerService", function()
 		expect(dataOf(player).CafeLook.Floor).toBeNil()
 	end)
 
+	it("sets an Ultra Legendary kitten's fur colors and speed", function()
+		local player = newPlayer(function(data)
+			data.Kittens["u1"] = { Id = "u1", BreedId = "AuroraAngora", Job = "Resting" }
+		end)
+
+		local set = CosmeticsServerService:SetFurStyle(player, "u1", { "ff5a5a", "4dabf7" }, "Slow")
+
+		expect(set).toBe(true)
+		expect((dataOf(player).Kittens["u1"] :: any).Fur).toBe("Slow|ff5a5a,4dabf7")
+	end)
+
+	it.each({
+		{
+			Case = "a kitten that isn't Ultra Legendary",
+			Kitten = "k1",
+			Colors = { "ff5a5a", "4dabf7" },
+			Speed = "Slow",
+		},
+		{
+			Case = "a kitten they don't have",
+			Kitten = "u9",
+			Colors = { "ff5a5a", "4dabf7" },
+			Speed = "Slow",
+		},
+		{ Case = "one color", Kitten = "u1", Colors = { "ff5a5a" }, Speed = "Slow" },
+		{
+			Case = "a color that isn't hex",
+			Kitten = "u1",
+			Colors = { "ff5a5a", "red" },
+			Speed = "Slow",
+		},
+		{
+			Case = "an unknown speed",
+			Kitten = "u1",
+			Colors = { "ff5a5a", "4dabf7" },
+			Speed = "Warp",
+		},
+		{
+			Case = "colors that aren't a list",
+			Kitten = "u1",
+			Colors = { A = "ff5a5a", B = "4dabf7" },
+			Speed = "Slow",
+		},
+	})("refuses a fur style for $Case", function(row)
+		local player = newPlayer(function(data)
+			data.Kittens["u1"] = { Id = "u1", BreedId = "AuroraAngora", Job = "Resting" }
+		end)
+
+		local set = CosmeticsServerService:SetFurStyle(player, row.Kitten, row.Colors, row.Speed)
+
+		expect(set).toBe(false)
+		expect((dataOf(player).Kittens["u1"] :: any).Fur).toBeNil()
+		expect((dataOf(player).Kittens["k1"] :: any).Fur).toBeNil()
+	end)
+
 	it("opens a Robux prompt only once an item's product exists", function()
 		local player = newPlayer()
 		local prompted: { number } = {}
