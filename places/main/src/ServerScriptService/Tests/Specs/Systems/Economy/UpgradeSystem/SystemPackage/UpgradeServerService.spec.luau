@@ -9,9 +9,14 @@ const DataSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataSharedService"
 )
 const PlayerData = require("@game/ServerScriptService/Modules/Data/PlayerData")
+const UpgradeCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeCatalog"
+)
 const UpgradeServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeServerService"
 )
+
+const TOP_SEAT_LEVEL = (UpgradeCatalog.getUpgrade("Seats") :: UpgradeCatalog.UpgradeInfo).MaxLevel
 
 local nextUserId = 90000
 
@@ -61,7 +66,7 @@ describe("UpgradeServerService", function()
 	})("a player who $Case changes nothing", function(row)
 		local player = newPlayer(function(data)
 			data.Coins = row.Coins
-			data.SeatCount = 8
+			data.SeatCount = TOP_SEAT_LEVEL
 		end)
 
 		local bought = UpgradeServerService:BuyUpgrade(player, row.Request)
@@ -69,6 +74,6 @@ describe("UpgradeServerService", function()
 		expect(bought).toBe(false)
 		expect(dataOf(player).Coins).toBe(row.Coins)
 		expect(dataOf(player).HouseCount).toBe(1)
-		expect(dataOf(player).SeatCount).toBe(8)
+		expect(dataOf(player).SeatCount).toBe(TOP_SEAT_LEVEL)
 	end)
 end)

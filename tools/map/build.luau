@@ -16,6 +16,7 @@ local kit = require("./kit")
 local landscape = require("./landscape")
 local park = require("./park")
 local restyle = require("./restyle")
+local slots = require("./slots")
 local town = require("./town")
 local water = require("./water")
 
@@ -40,6 +41,8 @@ local map = roblox.deserializeModel(fs.readFile(`{WORKSPACE}/Map.rbxm`))[1]
 local cafeDecor = kit.group(nil, "CafeDecor", "Folder")
 for number = 1, 8 do
 	local plot = (map :: any).Plots:FindFirstChild(`Plot{number}`)
+	-- Before restyle, which colors and sizes the tables and stools slots adds.
+	slots.apply(plot)
 	restyle.apply(plot)
 	local lawn = plot.Lawn.CFrame
 	-- The lawn's center and facing, at ground height.

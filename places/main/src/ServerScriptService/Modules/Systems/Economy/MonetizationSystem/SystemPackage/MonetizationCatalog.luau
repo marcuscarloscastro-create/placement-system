@@ -21,7 +21,7 @@ export type GamePass = {
 local Module = {}
 
 -- The most cat houses a plot has room for.
-Module.MAX_HOUSES = 8
+Module.MAX_HOUSES = 12
 -- Coins given in place of a purchase that no longer applies, so Robux are
 -- never lost: an extra house with every house already built.
 Module.EXTRA_HOUSE_FALLBACK_COINS = 5000
