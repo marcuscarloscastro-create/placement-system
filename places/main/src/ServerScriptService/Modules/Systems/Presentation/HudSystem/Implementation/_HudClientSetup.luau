@@ -28,6 +28,7 @@ const OfflinePayPopup =
 	require("@game/ServerScriptService/Modules/Interface/Components/OfflinePayPopup")
 const Screen = require("@game/ServerScriptService/Modules/Interface/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
+const TradePanel = require("@game/ServerScriptService/Modules/Interface/Components/TradePanel")
 const UpgradesPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/UpgradesPanel")
 const WardrobePanel =
@@ -108,6 +109,13 @@ const PlotClientService = require(
 const SkyRules = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/SkySystem/SystemPackage/SkyRules"
 )
+const TradeClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Social/TradeSystem/SystemPackage/TradeClientService"
+)
+const TradeRules =
+	require("@game/ServerScriptService/Modules/Systems/Social/TradeSystem/SystemPackage/TradeRules")
+const TradeTypes =
+	require("@game/ServerScriptService/Modules/Systems/Social/TradeSystem/SystemPackage/TradeTypes")
 const UpgradeCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeCatalog"
 )
@@ -401,6 +409,40 @@ local function setWorn(itemId: string, current: Selected?, isWorn: boolean)
 	end
 end
 
+-- The tile for an item in a trade, built from what the server sent.
+local function toTradeTile(view: TradeTypes.ItemView): TileItem
+	if view.Kind == "Egg" then
+		const tier: Rarity = view.Tier or "Common"
+		const info = KittenCatalog.getRarityInfo(tier)
+		return {
+			Id = view.Id,
+			Kind = "Egg",
+			Name = info.DisplayName,
+			Color = info.Color,
+			Model = EggTypes.Eggs:FindFirstChild(tier) :: Model?,
+		}
+	end
+	const breedId = view.BreedId or ""
+	const breed = KittenCatalog.getBreed(breedId)
+	return {
+		Id = view.Id,
+		Kind = "Kitten",
+		Name = if breed then breed.DisplayName else "Kitten",
+		Color = if breed then KittenCatalog.getRarityInfo(breed.Rarity).Color else Theme.SlotFill,
+		Model = KittenModels.get(breedId),
+		Badge = if view.IsFluffier then "Fluffier" else nil,
+	}
+end
+
+-- The ids of the items a trade side offers, kittens first and then eggs.
+local function splitOffer(offered: { TradeTypes.ItemView }): ({ string }, { string })
+	const kittenIds, eggIds = {}, {}
+	for _, item in offered do
+		table.insert(if item.Kind == "Kitten" then kittenIds else eggIds, item.Id)
+	end
+	return kittenIds, eggIds
+end
+
 local function selectSlot(index: number)
 	const item = getItems()[index]
 	if item then
@@ -531,6 +573,66 @@ local function app(): ScreenGui
 		return if current then DailyRewardRules.getStatus(current, now()) else nil
 	end)
 
+	const trade = VideCharm.useSignalState(TradeClientService.getTrade)
+	const tradeRequest = VideCharm.useSignalState(TradeClientService.getRequest)
+	const tradeNotice = VideCharm.useSignalState(TradeClientService.getNotice)
+
+	const tradeMine = derive(function(): { TileItem }
+		const view = trade()
+		const offered: { TradeTypes.ItemView } = if view then view.Mine else {}
+		const tiles = {}
+		for _, item in offered do
+			table.insert(tiles, toTradeTile(item))
+		end
+		return tiles
+	end)
+	const tradeTheirs = derive(function(): { TileItem }
+		const view = trade()
+		const offered: { TradeTypes.ItemView } = if view then view.Theirs else {}
+		const tiles = {}
+		for _, item in offered do
+			table.insert(tiles, toTradeTile(item))
+		end
+		return tiles
+	end)
+	-- Only resting kittens and bagged eggs can be offered, and not twice.
+	const tradeBag = derive(function(): { TileItem }
+		const view = trade()
+		const current = data()
+		const bag = {}
+		if not view or not current then
+			return bag
+		end
+		const offered: { [string]: boolean } = {}
+		for _, item in view.Mine do
+			offered[item.Id] = true
+		end
+		for _, item in items() do
+			const kitten = current.Kittens[item.Id]
+			if
+				offered[item.Id]
+				or (item.Kind == "Kitten" and (not kitten or kitten.Job ~= "Resting"))
+			then
+				continue
+			end
+			table.insert(bag, item)
+		end
+		return bag
+	end)
+	const tradeStatus = derive(function(): string
+		const view = trade()
+		if not view then
+			return ""
+		elseif view.CountdownEndsAt then
+			return `Trading in {math.max(1, math.ceil(view.CountdownEndsAt - now()))}...`
+		elseif view.MineAccepted then
+			return `Waiting for {view.PartnerName} to accept.`
+		elseif view.TheirsAccepted then
+			return `{view.PartnerName} accepted. Check the offer, then accept.`
+		end
+		return "Pick what to offer, then accept."
+	end)
+
 	const isMusicMuted = derive(function(): boolean
 		const current = data()
 		return current ~= nil and current.MusicMuted
@@ -653,6 +755,81 @@ local function app(): ScreenGui
 			OnActivate = function()
 				invoke(MusicNetwork.SetMuted, not isMusicMuted())
 			end,
+		}),
+
+		show(function()
+			return tradeRequest() ~= nil
+		end, function()
+			return create("Frame")({
+				Name = "TradeRequest",
+				Size = UDim2.fromOffset(520, 60),
+				Position = UDim2.new(0.5, 0, 0, 116),
+				AnchorPoint = Vector2.new(0.5, 0),
+				BackgroundColor3 = Theme.Paper,
+
+				create("UICorner")({ CornerRadius = UDim.new(0, 16) }),
+				create("UIStroke")({ Color = Theme.PinkDark, Thickness = 3 }),
+				create("TextLabel")({
+					Name = "Text",
+					Size = UDim2.new(1, -230, 1, 0),
+					Position = UDim2.fromOffset(14, 0),
+					BackgroundTransparency = 1,
+					FontFace = Theme.Font,
+					TextSize = 20,
+					TextColor3 = Theme.Ink,
+					TextWrapped = true,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					Text = function()
+						const request = tradeRequest()
+						return if request then `{request.Name} wants to trade` else ""
+					end,
+				}),
+				Button({
+					Name = "Accept",
+					Text = "Accept",
+					Color = Theme.Green,
+					Size = UDim2.fromOffset(100, Theme.MinimumTarget),
+					Position = UDim2.new(1, -118, 0.5, 0),
+					AnchorPoint = Vector2.new(1, 0.5),
+					TextSize = 20,
+					OnActivate = function()
+						TradeClientService:RespondToRequest(true)
+					end,
+				}),
+				Button({
+					Name = "Decline",
+					Text = "Decline",
+					Color = Theme.Disabled,
+					Size = UDim2.fromOffset(100, Theme.MinimumTarget),
+					Position = UDim2.new(1, -10, 0.5, 0),
+					AnchorPoint = Vector2.new(1, 0.5),
+					TextSize = 20,
+					OnActivate = function()
+						TradeClientService:RespondToRequest(false)
+					end,
+				}),
+			})
+		end),
+
+		create("TextLabel")({
+			Name = "TradeNotice",
+			Size = UDim2.fromOffset(520, 36),
+			Position = UDim2.new(0.5, 0, 0, 184),
+			AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundColor3 = Theme.Paper,
+			BackgroundTransparency = 0.15,
+			FontFace = Theme.Font,
+			TextSize = 20,
+			TextColor3 = Theme.Ink,
+			Text = function()
+				const notice = tradeNotice()
+				return if notice then notice.Text else ""
+			end,
+			Visible = function()
+				return tradeNotice() ~= nil
+			end,
+
+			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
 		}),
 
 		create("Frame")({
@@ -984,6 +1161,63 @@ local function app(): ScreenGui
 				})
 			end,
 		}),
+
+		show(function()
+			return trade() ~= nil
+		end, function()
+			return TradePanel({
+				PartnerName = function()
+					const view = trade()
+					return if view then view.PartnerName else ""
+				end,
+				Mine = tradeMine,
+				Theirs = tradeTheirs,
+				Bag = tradeBag,
+				MineAccepted = function()
+					const view = trade()
+					return view ~= nil and view.MineAccepted
+				end,
+				TheirsAccepted = function()
+					const view = trade()
+					return view ~= nil and view.TheirsAccepted
+				end,
+				Status = tradeStatus,
+				OnOffer = function(itemId)
+					const view = trade()
+					const current = data()
+					if not view or not current or #view.Mine >= TradeRules.MAX_ITEMS_PER_SIDE then
+						return
+					end
+					const kittenIds, eggIds = splitOffer(view.Mine)
+					table.insert(if current.Kittens[itemId] then kittenIds else eggIds, itemId)
+					TradeClientService:SetOffer(kittenIds, eggIds)
+				end,
+				OnTakeBack = function(itemId)
+					const view = trade()
+					if not view then
+						return
+					end
+					const kept = {}
+					for _, item in view.Mine do
+						if item.Id ~= itemId then
+							table.insert(kept, item)
+						end
+					end
+					const kittenIds, eggIds = splitOffer(kept)
+					TradeClientService:SetOffer(kittenIds, eggIds)
+				end,
+				OnToggleAccept = function()
+					const view = trade()
+					if view then
+						TradeClientService:SetAccepted(not view.MineAccepted)
+					end
+				end,
+				OnClose = function()
+					TradeClientService:Cancel()
+				end,
+				Viewport = Screen.viewport,
+			})
+		end),
 
 		show(offlinePay, function(pay)
 			const current = pay() :: OfflinePay
