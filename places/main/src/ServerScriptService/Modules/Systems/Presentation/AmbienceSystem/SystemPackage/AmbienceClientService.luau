@@ -41,6 +41,11 @@ type Walker = {
 	Limbs: { Limb },
 	-- Studs ahead along the route.
 	Offset: number,
+	-- Every part, with the limb that carries it (0 for the body) and its offset
+	-- from that limb's pivot, or the body's.
+	Parts: { BasePart },
+	Carriers: { number },
+	PartOffsets: { CFrame },
 }
 
 type Route = {
@@ -86,8 +91,36 @@ local function newWalker(template: Model, offset: number): Walker
 			})
 		end
 	end
+	const parts = {}
+	const carriers = {}
+	const partOffsets = {}
+	const bodyPivot = model:GetPivot()
+	for _, descendant in model:GetDescendants() do
+		if not descendant:IsA("BasePart") then
+			continue
+		end
+		local carrier = 0
+		local pivot = bodyPivot
+		for limbIndex, limb in limbs do
+			if limb.Model:IsAncestorOf(descendant) then
+				carrier = limbIndex
+				pivot = limb.Model:GetPivot()
+				break
+			end
+		end
+		table.insert(parts, descendant)
+		table.insert(carriers, carrier)
+		table.insert(partOffsets, pivot:ToObjectSpace(descendant.CFrame))
+	end
 	model.Parent = walkerFolder
-	return { Model = model, Limbs = limbs, Offset = offset }
+	return {
+		Model = model,
+		Limbs = limbs,
+		Offset = offset,
+		Parts = parts,
+		Carriers = carriers,
+		PartOffsets = partOffsets,
+	}
 end
 
 local function readRoute(folder: Instance): Route?
@@ -169,6 +202,25 @@ local function isNear(position: Vector3): boolean
 	return camera ~= nil and (camera.CFrame.Position - position).Magnitude < ACTIVE_DISTANCE
 end
 
+-- Every walker's parts for this frame, moved together in one engine call.
+const batchParts: { BasePart } = {}
+const batchFrames: { CFrame } = {}
+const limbPoses: { CFrame } = {}
+
+local function queueWalker(walker: Walker, pose: CFrame, swing: number)
+	for limbIndex, limb in walker.Limbs do
+		limbPoses[limbIndex] = pose * limb.Rest * CFrame.Angles(swing * limb.Sign, 0, 0)
+	end
+	local queued = #batchParts
+	for index, part in walker.Parts do
+		queued += 1
+		const carrier = walker.Carriers[index]
+		batchParts[queued] = part
+		batchFrames[queued] = (if carrier == 0 then pose else limbPoses[carrier])
+			* walker.PartOffsets[index]
+	end
+end
+
 local function renderRoute(folder: Instance, route: Route, now: number)
 	const count = folder:GetAttribute("Walkers")
 	if typeof(count) ~= "number" or #templates == 0 then
@@ -184,11 +236,8 @@ local function renderRoute(folder: Instance, route: Route, now: number)
 		if not isNear(pose.Position) then
 			continue
 		end
-		walker.Model:PivotTo(pose)
 		const swing = math.sin((now + index) * STRIDES_PER_SECOND * math.pi * 2) * SWING_ANGLE
-		for _, limb in walker.Limbs do
-			limb.Model:PivotTo(pose * limb.Rest * CFrame.Angles(swing * limb.Sign, 0, 0))
-		end
+		queueWalker(walker, pose, swing)
 	end
 end
 
@@ -242,10 +291,15 @@ function Module:Start()
 
 	RunService.Heartbeat:Connect(function()
 		const now = workspace:GetServerTimeNow()
+		table.clear(batchParts)
+		table.clear(batchFrames)
 		for instance, route in routes do
 			if route then
 				renderRoute(instance, route, now)
 			end
+		end
+		if #batchParts > 0 then
+			workspace:BulkMoveTo(batchParts, batchFrames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 		for instance, swimmer in swimmers do
 			if swimmer then
