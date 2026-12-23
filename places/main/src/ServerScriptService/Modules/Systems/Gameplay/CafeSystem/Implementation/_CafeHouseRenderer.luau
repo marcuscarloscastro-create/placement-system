@@ -21,6 +21,9 @@ const HudClientService = require(
 const ModelAssetSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/ModelAssetSystem/SystemPackage/ModelAssetSharedService"
 )
+const MonetizationNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/MonetizationSystem/SystemPackage/MonetizationNetwork"
+)
 const PlotClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotClientService"
 )
@@ -48,6 +51,8 @@ type HouseSlot = {
 	EggTier: string?,
 	Bubble: TextLabel?,
 	Prompt: ProximityPrompt?,
+	-- Hatches a waiting egg at once, paid for with Robux.
+	SkipPrompt: ProximityPrompt?,
 }
 
 type PlotHouses = {
@@ -166,6 +171,25 @@ local function makePrompt(slot: HouseSlot, houseNumber: number): ProximityPrompt
 	prompt.ObjectText = `Cat house {houseNumber}`
 	prompt.Triggered:Connect(function()
 		onPromptTriggered(houseNumber)
+	end)
+	prompt.Parent = slot.Pad
+	return prompt
+end
+
+local function makeSkipPrompt(slot: HouseSlot, houseNumber: number): ProximityPrompt
+	const prompt = Instance.new("ProximityPrompt")
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = PROMPT_DISTANCE
+	prompt.RequiresLineOfSight = false
+	prompt.ActionText = "Hatch now (R$)"
+	prompt.ObjectText = `Cat house {houseNumber}`
+	prompt.UIOffset = Vector2.new(0, 70)
+	prompt.Triggered:Connect(function()
+		request(houseNumber, function()
+			MonetizationNetwork.RequestInstantHatch:InvokeServer(houseNumber)
+		end)
 	end)
 	prompt.Parent = slot.Pad
 	return prompt
@@ -304,6 +328,9 @@ local function clearHouses(plotNumber: number)
 		if slot.Prompt then
 			slot.Prompt:Destroy()
 		end
+		if slot.SkipPrompt then
+			slot.SkipPrompt:Destroy()
+		end
 	end
 	houses.Folder:Destroy()
 	plots[plotNumber] = nil
@@ -332,6 +359,9 @@ local function renderPlot(plotNumber: number, myPlotNumber: number?, hasEgg: boo
 			const prompt = slot.Prompt or makePrompt(slot, houseNumber)
 			slot.Prompt = prompt
 			setPrompt(prompt, house, now, hasEgg)
+			const skipPrompt = slot.SkipPrompt or makeSkipPrompt(slot, houseNumber)
+			slot.SkipPrompt = skipPrompt
+			skipPrompt.Enabled = house ~= nil and house.HatchAt > now
 		end
 	end
 end

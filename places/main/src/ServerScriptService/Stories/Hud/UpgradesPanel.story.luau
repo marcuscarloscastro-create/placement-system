@@ -16,6 +16,8 @@ const CONTROLS = {
 			Coins = UILabs.Ordered(UILabs.Slider(1500, 0, 100000, 50), 1),
 			-- Every upgrade starts here, so a value past an upgrade's top level shows MAX.
 			Level = UILabs.Ordered(UILabs.Slider(1, 1, 10, 1), 2),
+			-- Before the products are created in the Dashboard, they read "Coming soon".
+			HasRobuxProducts = UILabs.Ordered(true, 3),
 		}),
 		1
 	),
@@ -34,6 +36,7 @@ type StoryProps = {
 		Player: {
 			Coins: () -> number,
 			Level: () -> number,
+			HasRobuxProducts: () -> boolean,
 		},
 		Preview: {
 			Width: () -> number,
@@ -64,6 +67,28 @@ local function story(props: StoryProps)
 			return rows
 		end,
 		Coins = controls.Player.Coins,
+		RobuxRows = function()
+			const reason = if controls.Player.HasRobuxProducts() then nil else "Coming soon"
+			return {
+				{
+					Id = "ExtraHouse",
+					Name = "+1 Cat House",
+					Description = "Build a cat house right away",
+					Price = 99,
+					Reason = reason,
+				},
+				{
+					Id = "BiggerNursery",
+					Name = "Bigger Nursery",
+					Description = "3 more cat houses, forever",
+					Price = 399,
+					Reason = reason,
+				},
+			}
+		end,
+		OnBuyRobux = function(productId)
+			print(`Buy {productId} with Robux`)
+		end,
 		OnBuy = function(upgradeId)
 			print(`Buy {upgradeId}`)
 		end,

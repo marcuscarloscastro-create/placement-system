@@ -60,6 +60,12 @@ const KittenModels = require(
 const KittenTypes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
 )
+const MonetizationCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/MonetizationSystem/SystemPackage/MonetizationCatalog"
+)
+const MonetizationNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/MonetizationSystem/SystemPackage/MonetizationNetwork"
+)
 const PlayerData = require("@game/ServerScriptService/Modules/Data/PlayerData")
 const PlotClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotClientService"
@@ -220,6 +226,36 @@ local function buildUpgradeRows(data: PlayerData?): { UpgradesPanel.UpgradeRow }
 		})
 	end
 	return rows
+end
+
+local function buildRobuxRows(data: PlayerData?): { UpgradesPanel.RobuxRow }
+	if not data then
+		return {}
+	end
+	const extraHouse = MonetizationCatalog.ExtraHouse
+	const nursery = MonetizationCatalog.BiggerNursery
+	return {
+		{
+			Id = "ExtraHouse",
+			Name = "+1 Cat House",
+			Description = "Build a cat house right away",
+			Price = extraHouse.Robux,
+			Reason = if data.HouseCount >= MonetizationCatalog.MAX_HOUSES
+				then "All houses built"
+				elseif not MonetizationCatalog.isConfigured(extraHouse.ProductId) then "Coming soon"
+				else nil,
+		},
+		{
+			Id = "BiggerNursery",
+			Name = "Bigger Nursery",
+			Description = `{MonetizationCatalog.BIGGER_NURSERY_HOUSES} more cat houses, forever`,
+			Price = nursery.Robux,
+			Reason = if data.HasBiggerNursery
+				then "Owned"
+				elseif not MonetizationCatalog.isConfigured(nursery.GamePassId) then "Coming soon"
+				else nil,
+		},
+	}
 end
 
 const SHOP_EGGS: { EggShopPanel.EggCard } = {}
@@ -562,6 +598,16 @@ local function app(): ScreenGui
 					end,
 					OnBuy = function(upgradeId)
 						invoke(UpgradeNetwork.BuyUpgrade, upgradeId)
+					end,
+					RobuxRows = function()
+						return buildRobuxRows(data())
+					end,
+					OnBuyRobux = function(productId)
+						if productId == "ExtraHouse" then
+							invoke(MonetizationNetwork.RequestExtraHouse)
+						elseif productId == "BiggerNursery" then
+							invoke(MonetizationNetwork.RequestBiggerNursery)
+						end
 					end,
 					OnClose = function()
 						HudClientService:OpenPanel(nil)

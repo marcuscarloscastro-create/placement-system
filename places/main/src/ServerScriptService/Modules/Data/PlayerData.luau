@@ -22,6 +22,11 @@ export type PlayerData = {
 	DecorLevel: number,
 	MenuLevel: number,
 	NextId: number,
+	-- Robux purchases already granted, by receipt purchase id, so a receipt
+	-- Roblox sends twice pays once. Values are Unix seconds.
+	PurchaseIds: { [string]: number },
+	-- Whether the Bigger Nursery gamepass bonus has been given.
+	HasBiggerNursery: boolean,
 	-- Unix seconds when the player last left, or 0 before their first visit.
 	LastOnline: number,
 	HasStarted: boolean,
@@ -44,6 +49,8 @@ function Module.new(): PlayerData
 		DecorLevel = 1,
 		MenuLevel = 1,
 		NextId = 1,
+		PurchaseIds = {},
+		HasBiggerNursery = false,
 		LastOnline = 0,
 		HasStarted = false,
 		TutorialStep = 0,
