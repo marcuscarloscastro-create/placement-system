@@ -26,6 +26,8 @@ const known: { [number]: any } = {}
 local views: { [any]: any } = {}
 local notices: { [any]: string } = {}
 local requestsSeen: { [any]: any } = {}
+-- How many kittens each fake player held at the moment they were saved.
+local savedKittenCounts: { [any]: number } = {}
 
 local function dataOf(player: any): PlayerData.PlayerData
 	return DataSharedService:GetData(player.UserId) :: PlayerData.PlayerData
@@ -86,6 +88,7 @@ beforeEach(function()
 	views = {}
 	notices = {}
 	requestsSeen = {}
+	savedKittenCounts = {}
 	TradeServerService:SetEnvironment({
 		findPlayer = function(userId)
 			return known[userId]
@@ -107,6 +110,9 @@ beforeEach(function()
 		end,
 		clearRequest = function(player)
 			requestsSeen[player] = nil
+		end,
+		saveNow = function(player)
+			savedKittenCounts[player] = count(dataOf(player).Kittens)
 		end,
 	})
 end)
@@ -133,6 +139,23 @@ describe("TradeServerService", function()
 		expect(kittenBreeds(second)).toEqual({ "Siamese" })
 		expect(views[first]).toBe(false)
 		expect(notices[first]).toBe("Trade complete!")
+	end)
+
+	it("saves both players right after the items change hands, and not before", function()
+		const first = newPlayer("Ann", { kitten("k1") })
+		const second = newPlayer("Ben")
+		startTrade(first, second)
+		TradeServerService:SetOffer(first, { "k1" }, {})
+		TradeServerService:SetAccepted(first, true)
+		TradeServerService:SetAccepted(second, true)
+
+		TradeServerService:StepAt(clock + TradeRules.COUNTDOWN_SECONDS - 1)
+		const savedEarly = next(savedKittenCounts) ~= nil
+		TradeServerService:StepAt(clock + TradeRules.COUNTDOWN_SECONDS)
+
+		expect(savedEarly).toBe(false)
+		expect(savedKittenCounts[first]).toBe(0)
+		expect(savedKittenCounts[second]).toBe(1)
 	end)
 
 	it("hands over a kitten at rest with its fur style but not its cosmetics", function()

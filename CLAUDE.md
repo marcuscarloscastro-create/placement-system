@@ -6,7 +6,8 @@ game has one, `places/main`. pesde installs packages from `pesde.toml` into `rob
 (`ReplicatedStorage.Packages`) and Jest from `test_packages/pesde.toml` into
 `ServerScriptService.Tests.Packages`. The Module Loader runs every system: the two `Start` scripts
 turn on its tag discovery and start it, the `LOAD_MODULE` tag on `Modules/Systems` marks what it
-loads, and `ExampleSystem` shows the layout a system follows.
+loads. Each system is a `SystemPackage` plus an `Implementation` folder, and
+`Modules/Systems/Social/TradeSystem` shows the layout a system follows.
 
 The `roblox-dev` plugin's skills hold this project's conventions: Luau style, comments,
 architecture, Rojo, testing, performance, and UI. Load the matching skill before the first edit.
