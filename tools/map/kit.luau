@@ -109,6 +109,45 @@ function Module.wedge(
 	return newPart("WedgePart", parent, frame, position, size, hex, options)
 end
 
+--[[
+	A square pyramid standing on `position`, its base center, built from four
+	corner wedges whose tips meet at the apex. Turn it with options.Turn.
+]]
+function Module.pyramid(
+	parent: any,
+	frame: any,
+	position: { number },
+	width: number,
+	height: number,
+	hex: string,
+	options: Options?
+)
+	-- A corner wedge's tip sits above its +X, -Z corner; each quarter is
+	-- turned so that corner points at the middle.
+	local quarters = { { 1, 1, 90 }, { 1, -1, 180 }, { -1, 1, 0 }, { -1, -1, 270 } }
+	local chosen: Options = if options then table.clone(options) else {}
+	local yaw = if chosen.Turn then chosen.Turn[2] else 0
+	chosen.Turn = nil
+	local group = Module.group(parent, chosen.Name or "Pyramid")
+	chosen.Name = "Slope"
+	local base = frame
+		* CFrame.new(position[1], position[2], position[3])
+		* CFrame.Angles(0, math.rad(yaw), 0)
+	for _, quarter in quarters do
+		chosen.Turn = { 0, quarter[3], 0 }
+		newPart(
+			"CornerWedgePart",
+			group,
+			base,
+			{ quarter[1] * width / 4, height / 2, quarter[2] * width / 4 },
+			{ width / 2, height, width / 2 },
+			hex,
+			chosen
+		)
+	end
+	return group
+end
+
 -- A cylinder standing upright.
 function Module.post(
 	parent: any,
