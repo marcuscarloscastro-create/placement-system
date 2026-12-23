@@ -4,8 +4,11 @@
 	Every cosmetic. They only change how things look, so Robux never buys
 	income. An item sells for coins, Robux, or both; an item with a Robux
 	price and a ProductId of 0 isn't for sale with Robux until its developer
-	product is created in the Creator Dashboard and its id pasted in here.
+	product is created in the Creator Dashboard and its id added to
+	PRODUCT_IDS under the experience that owns it.
 ]]
+
+const ExperienceIds = require("@game/ServerScriptService/Modules/Data/ExperienceIds")
 
 export type Kind = "Kitten" | "Cafe"
 
@@ -23,6 +26,15 @@ export type Cosmetic = {
 	CoinPrice: number?,
 	Robux: number?,
 	ProductId: number,
+}
+
+-- Developer product ids of the items sold for Robux, per experience, for
+-- example `RoyalCrown = { production = 123456 }`.
+const PRODUCT_IDS: { [string]: ExperienceIds.Ids } = {
+	RoyalCrown = {},
+	AngelWings = {},
+	MidnightWalls = {},
+	Moonlight = {},
 }
 
 local Module = {}
@@ -50,7 +62,7 @@ local function kitten(
 		Accent = accent,
 		CoinPrice = coins,
 		Robux = robux,
-		ProductId = 0,
+		ProductId = ExperienceIds.pick(PRODUCT_IDS[id] or {}),
 	}
 end
 
@@ -72,7 +84,7 @@ local function cafe(
 		Color = color,
 		CoinPrice = coins,
 		Robux = robux,
-		ProductId = 0,
+		ProductId = ExperienceIds.pick(PRODUCT_IDS[id] or {}),
 	}
 end
 
