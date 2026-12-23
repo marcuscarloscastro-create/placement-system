@@ -13,6 +13,7 @@ const VideCharm = require("@game/ReplicatedStorage/Packages/VideCharm")
 
 const BackpackPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/BackpackPanel")
+const BackpackSections = require("@game/ServerScriptService/Modules/Interface/BackpackSections")
 const Button = require("@game/ServerScriptService/Modules/Interface/Components/Button")
 const CoinCounter = require("@game/ServerScriptService/Modules/Interface/Components/CoinCounter")
 const DailyRewardPanel =
@@ -77,8 +78,14 @@ const EggTypes =
 const FurStyle = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
 )
+const HotbarRules = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/HudSystem/SystemPackage/HotbarRules"
+)
 const HudClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/HudSystem/SystemPackage/HudClientService"
+)
+const HudNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Presentation/HudSystem/SystemPackage/HudNetwork"
 )
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
@@ -246,6 +253,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 			Name = kitten.Name,
 			Color = KittenCatalog.getRarityInfo(kitten.Rarity).Color,
 			Model = KittenModels.get(kitten.BreedId),
+			Rarity = kitten.Rarity,
 			Badge = if kitten.Job ~= "Resting"
 				then kitten.Job :: string
 				elseif kitten.IsFluffier then "Fluffier"
@@ -257,6 +265,27 @@ end
 
 const getItems = Charm.computed(function()
 	return buildItems(DataClientService.getMyData())
+end)
+
+-- What the hotbar shows: the player's pins, or their eggs until they pin.
+const getHotbarItems = Charm.computed(function()
+	const data = DataClientService.getMyData()
+	const byId: { [string]: TileItem } = {}
+	const eggIds = {}
+	for _, item in getItems() do
+		byId[item.Id] = item
+		if item.Kind == "Egg" then
+			table.insert(eggIds, item.Id)
+		end
+	end
+	const shown: { TileItem } = {}
+	const ids = HotbarRules.resolve(data and data.Hotbar, eggIds, function(itemId)
+		return byId[itemId] ~= nil
+	end)
+	for _, id in ids do
+		table.insert(shown, byId[id])
+	end
+	return shown
 end)
 
 local function countWorking(data: PlayerData): number
@@ -512,14 +541,14 @@ local function splitOffer(offered: { TradeTypes.ItemView }): ({ string }, { stri
 end
 
 local function selectSlot(index: number)
-	const item = getItems()[index]
+	const item = getHotbarItems()[index]
 	if item then
 		HudClientService:SelectItem(item.Id)
 	end
 end
 
 local function cycleSlot(step: number)
-	const items = getItems()
+	const items = getHotbarItems()
 	const count = math.min(#items, Hotbar.SLOT_COUNT)
 	if count == 0 then
 		return
@@ -625,6 +654,7 @@ end
 local function app(): ScreenGui
 	const data = VideCharm.useSignalState(DataClientService.getMyData)
 	const items = VideCharm.useSignalState(getItems)
+	const hotbarItems = VideCharm.useSignalState(getHotbarItems)
 	const selectedId = VideCharm.useSignalState(HudClientService.getSelectedItemId)
 	const openPanel = VideCharm.useSignalState(HudClientService.getOpenPanel)
 	const reveal = VideCharm.useSignalState(getReveal)
@@ -792,6 +822,46 @@ local function app(): ScreenGui
 	local function getRarityName(breedId: string): string
 		const breed = KittenCatalog.getBreed(breedId)
 		return if breed then KittenCatalog.getRarityInfo(breed.Rarity).DisplayName else ""
+	end
+
+	const backpackSections = derive(function()
+		return BackpackSections.build(items())
+	end)
+
+	-- The hotbar slot of each pinned item, by id.
+	const pinnedSlots = derive(function()
+		const slots: { [string]: number } = {}
+		for slot, item in hotbarItems() do
+			slots[item.Id] = slot
+		end
+		return slots
+	end)
+
+	local function pinState(): BackpackPanel.PinState
+		const id = selectedId()
+		if not id or not selected() then
+			return "NoneSelected"
+		elseif pinnedSlots()[id] then
+			return "Pinned"
+		end
+		return if #hotbarItems() >= HotbarRules.SLOT_COUNT then "Full" else "Free"
+	end
+
+	-- Pins the selected item to the hotbar, or takes it off. The request carries
+	-- the whole list, so items that are gone are dropped from the save.
+	local function togglePin()
+		const id = selectedId()
+		if not id then
+			return
+		end
+		const shown = {}
+		for _, item in hotbarItems() do
+			table.insert(shown, item.Id)
+		end
+		const nextShown, changed = HotbarRules.toggle(shown, id)
+		if changed then
+			invoke(HudNetwork.SetHotbar, nextShown)
+		end
 	end
 
 	-- The kitten being renamed, whether the server is checking a name, and why
@@ -1262,7 +1332,7 @@ local function app(): ScreenGui
 		}),
 
 		Hotbar.component({
-			Items = items,
+			Items = hotbarItems,
 			SelectedId = selectedId,
 			OnSelect = function(itemId)
 				HudClientService:SelectItem(itemId)
@@ -1481,11 +1551,23 @@ local function app(): ScreenGui
 			end,
 			Backpack = function()
 				return BackpackPanel({
-					Items = items,
+					Sections = backpackSections,
 					SelectedId = selectedId,
 					OnSelect = function(itemId)
 						HudClientService:SelectItem(itemId)
 					end,
+					PinnedSlots = pinnedSlots,
+					SelectedName = function()
+						const id = selectedId()
+						for _, item in items() do
+							if item.Id == id then
+								return item.Name
+							end
+						end
+						return nil
+					end,
+					PinState = pinState,
+					OnTogglePin = togglePin,
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,

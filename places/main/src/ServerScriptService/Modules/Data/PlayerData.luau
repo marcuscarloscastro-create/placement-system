@@ -37,6 +37,9 @@ export type PlayerData = {
 	DailyClaims: number,
 	-- Unix seconds when the player last left, or 0 before their first visit.
 	LastOnline: number,
+	-- The egg and kitten ids pinned to the hotbar, in slot order. Absent until
+	-- the player first pins something; then the hotbar shows their eggs.
+	Hotbar: { string }?,
 	-- Whether the player turned the music off.
 	MusicMuted: boolean,
 	-- Hearts other players left on this player's cafe, in all.

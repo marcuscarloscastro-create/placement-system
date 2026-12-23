@@ -2,6 +2,9 @@
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const KittenTypes = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
+)
 const ModelViewport = require("./ModelViewport")
 const Theme = require("../Theme")
 
@@ -18,6 +21,8 @@ export type TileItem = {
 	Model: Model?,
 	-- A short state word under the name, such as "Working".
 	Badge: string?,
+	-- A kitten's rarity, which sorts it into a section of the backpack.
+	Rarity: KittenTypes.Rarity?,
 }
 
 export type Props = {
