@@ -17,7 +17,7 @@ export type Props = {
 	OnSelect: (itemId: string) -> (),
 	ShowKeys: () -> boolean,
 	SlotSize: () -> number,
-	Position: UDim2?,
+	Position: (UDim2 | () -> UDim2)?,
 	AnchorPoint: Vector2?,
 }
 

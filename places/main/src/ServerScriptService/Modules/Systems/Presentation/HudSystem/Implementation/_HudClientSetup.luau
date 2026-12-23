@@ -1343,7 +1343,12 @@ local function app(): ScreenGui
 			SlotSize = function()
 				return hotbarSlot()
 			end,
-			Position = UDim2.new(0.5, 0, 1, -10),
+			-- On a small phone it steps left to leave room for the Sprint button
+			-- beside Jump.
+			Position = function()
+				const isSmallPhone = Screen.isTouchLayout() and Screen.viewport().X < 860
+				return UDim2.new(0.5, if isSmallPhone then -16 else 0, 1, -10)
+			end,
 			AnchorPoint = Vector2.new(0.5, 1),
 		}),
 
