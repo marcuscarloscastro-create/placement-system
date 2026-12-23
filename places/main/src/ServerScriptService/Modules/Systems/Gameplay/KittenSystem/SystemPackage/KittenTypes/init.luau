@@ -36,6 +36,8 @@ export type Kitten = {
 	-- An Ultra Legendary kitten's fur style, encoded by FurStyle; nil is the
 	-- default rainbow.
 	Fur: string?,
+	-- Made by merging three of the same kitten: bigger, and cuter.
+	IsFluffier: boolean?,
 }
 
 local Module = {}

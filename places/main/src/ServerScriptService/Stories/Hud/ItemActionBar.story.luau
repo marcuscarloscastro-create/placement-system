@@ -5,6 +5,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const ItemActionBar =
 	require("@game/ServerScriptService/Modules/Interface/Components/ItemActionBar")
+const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
 
 const CONTROLS = {
 	Item = UILabs.Ordered(
@@ -13,17 +14,24 @@ const CONTROLS = {
 	),
 	-- A full cafe disables "Put to work" and shows why.
 	IsCafeFull = UILabs.Ordered(false, 2),
-	LongName = UILabs.Ordered(false, 3),
+	-- Fewer than 3 matching kittens disables Merge and shows why.
+	CanMerge = UILabs.Ordered(true, 3),
+	LongName = UILabs.Ordered(false, 4),
 }
 
 type StoryProps = {
 	controls: {
 		Item: () -> string,
 		IsCafeFull: () -> boolean,
+		CanMerge: () -> boolean,
 		LongName: () -> boolean,
 	},
 	target: Frame,
 }
+
+local function onPress()
+	print("Action pressed")
+end
 
 local function story(props: StoryProps)
 	const controls = props.controls
@@ -52,29 +60,31 @@ local function story(props: StoryProps)
 				then "Following you around."
 				else "Resting at home."
 		end,
-		ActionText = function()
+		Actions = function()
 			const item = controls.Item()
-			if item == "Resting kitten" then
-				return "Put to work"
+			if item == "Working kitten" then
+				return { { Text = "Rest", OnActivate = onPress } }
+			elseif item == "Following kitten" then
+				return { { Text = "Unfollow", OnActivate = onPress } }
+			elseif item ~= "Resting kitten" then
+				return {}
 			end
-			if item == "Following kitten" then
-				return "Stop following"
-			end
-			return if item == "Working kitten" then "Rest" else nil
-		end,
-		SecondaryText = function()
-			return if controls.Item() == "Resting kitten" then "Follow me" else nil
-		end,
-		OnSecondary = function()
-			print("Follow pressed")
-		end,
-		DisabledReason = function()
-			return if controls.Item() == "Resting kitten" and controls.IsCafeFull()
-				then "Cafe is full (3/3)"
-				else nil
-		end,
-		OnAction = function()
-			print("Action pressed")
+			return {
+				{
+					Text = if controls.CanMerge() then "Merge 3/3" else "Merge 1/3",
+					Color = Theme.CoinDark,
+					DisabledReason = if controls.CanMerge()
+						then nil
+						else "Merging needs 3 of the same kitten, resting",
+					OnActivate = onPress,
+				},
+				{ Text = "Follow me", Color = Theme.Green, OnActivate = onPress },
+				{
+					Text = "Put to work",
+					DisabledReason = if controls.IsCafeFull() then "Cafe is full (3/3)" else nil,
+					OnActivate = onPress,
+				},
+			}
 		end,
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),

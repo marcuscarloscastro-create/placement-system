@@ -19,6 +19,7 @@ const SYNC_INTERVAL = 0.5
 -- The attributes a player carries so every client can draw their follower.
 const BREED_ATTRIBUTE = "FollowBreedId"
 const FUR_ATTRIBUTE = "FollowFur"
+const FLUFFIER_ATTRIBUTE = "FollowFluffier"
 const LOOK_ATTRIBUTE = "FollowLook"
 
 type PlayerData = PlayerData.PlayerData
@@ -28,6 +29,7 @@ export type Companion = {
 	KittenId: string,
 	BreedId: string,
 	Fur: string?,
+	IsFluffier: boolean,
 	-- The kitten's cosmetics, encoded by CompanionRules.
 	Look: string,
 }
@@ -52,6 +54,7 @@ function Module.getCompanion(data: PlayerData): Companion?
 		KittenId = best.Id,
 		BreedId = best.BreedId,
 		Fur = best.Fur,
+		IsFluffier = best.IsFluffier == true,
 		Look = CompanionRules.encodeLook(best.Cosmetics),
 	}
 end
@@ -112,6 +115,10 @@ local function syncPlayer(player: Player)
 	const companion = if data then Module.getCompanion(data) else nil
 	player:SetAttribute(BREED_ATTRIBUTE, if companion then companion.BreedId else nil)
 	player:SetAttribute(FUR_ATTRIBUTE, if companion then companion.Fur else nil)
+	player:SetAttribute(
+		FLUFFIER_ATTRIBUTE,
+		if companion and companion.IsFluffier then true else nil
+	)
 	player:SetAttribute(LOOK_ATTRIBUTE, if companion then companion.Look else nil)
 end
 

@@ -13,6 +13,9 @@ const CafeRoute =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeRoute")
 const CafeTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeTypes")
+const FluffierLook = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/FluffierLook"
+)
 const KittenAccessories = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/KittenAccessories"
 )
@@ -335,6 +338,7 @@ local function renderKittens(view: PlotView, state: CafeState, now: number)
 		const current = walker :: Walker
 		wearCosmetics(current, state.KittenLooks[id])
 		RainbowClientService:SetStyle(current.Model, state.KittenFurs[id])
+		FluffierLook.apply(current.Model, state.KittenFluffy[id] == true)
 		const alpha = advance(
 			current,
 			`{job.State}@{job.StartedAt}`,

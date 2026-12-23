@@ -9,6 +9,9 @@ const CompanionRules = require(
 const KittenAccessories = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/KittenAccessories"
 )
+const FluffierLook = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/FluffierLook"
+)
 const KittenModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
 )
@@ -25,6 +28,7 @@ const RainbowClientService = require(
 -- The attributes the server puts on a player that has a follower.
 const BREED_ATTRIBUTE = "FollowBreedId"
 const FUR_ATTRIBUTE = "FollowFur"
+const FLUFFIER_ATTRIBUTE = "FollowFluffier"
 const LOOK_ATTRIBUTE = "FollowLook"
 
 const HOP_HEIGHT = 0.3
@@ -180,6 +184,7 @@ local function updatePlayer(player: Player, deltaTime: number, now: number)
 	wearLook(current, if typeof(look) == "string" then look else "")
 	const fur = player:GetAttribute(FUR_ATTRIBUTE)
 	RainbowClientService:SetStyle(current.Model, if typeof(fur) == "string" then fur else nil)
+	FluffierLook.apply(current.Model, player:GetAttribute(FLUFFIER_ATTRIBUTE) == true)
 end
 
 function Module:Start()

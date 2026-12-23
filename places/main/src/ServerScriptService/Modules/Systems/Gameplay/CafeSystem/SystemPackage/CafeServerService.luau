@@ -50,6 +50,7 @@ type OpenCafe = {
 	KittensSource: { [string]: any }?,
 	KittenLooks: { [string]: { [string]: string }? },
 	KittenFurs: { [string]: string? },
+	KittenFluffy: { [string]: boolean? },
 }
 
 local Module = setmetatable({}, CafeSharedService)
@@ -90,7 +91,7 @@ function Module.getWorkingCuteness(data: PlayerData): { number }
 	const cuteness = {}
 	for _, kitten in data.Kittens do
 		if kitten and kitten.Job == "Working" then
-			table.insert(cuteness, KittenCatalog.getCuteness(kitten.BreedId))
+			table.insert(cuteness, KittenCatalog.getCuteness(kitten.BreedId, kitten.IsFluffier))
 		end
 	end
 	return cuteness
@@ -142,7 +143,7 @@ function Module:DeliverOrder(player: Player, kittenId: string, orderPrice: numbe
 		return 0
 	end
 	const total = orderPrice
-		+ CafeRules.getTip(orderPrice, KittenCatalog.getCuteness(kitten.BreedId))
+		+ CafeRules.getTip(orderPrice, KittenCatalog.getCuteness(kitten.BreedId, kitten.IsFluffier))
 	if not CurrencyServerService:AddCoins(player, total) then
 		return 0
 	end
@@ -160,6 +161,7 @@ function Module:OpenCafe(owner: Player, plotNumber: number, geometry: CafeTypes.
 		HouseViews = {},
 		KittenLooks = {},
 		KittenFurs = {},
+		KittenFluffy = {},
 	}
 end
 
@@ -200,6 +202,16 @@ local function buildKittenFurs(data: PlayerData): { [string]: string? }
 	return furs
 end
 
+local function buildKittenFluffy(data: PlayerData): { [string]: boolean? }
+	const fluffy = {}
+	for id, kitten in data.Kittens do
+		if kitten and kitten.Job == "Working" and kitten.IsFluffier then
+			fluffy[id] = true
+		end
+	end
+	return fluffy
+end
+
 local function getWorkers(data: PlayerData): { CafeSimulation.Worker }
 	const workers = {}
 	for _, kitten in data.Kittens do
@@ -237,6 +249,7 @@ local function stepCafe(plotNumber: number, cafe: OpenCafe, now: number)
 		cafe.KittensSource = data.Kittens
 		cafe.KittenLooks = buildKittenLooks(data)
 		cafe.KittenFurs = buildKittenFurs(data)
+		cafe.KittenFluffy = buildKittenFluffy(data)
 	end
 	const state: CafeState = {
 		OwnerUserId = cafe.Owner.UserId,
@@ -246,6 +259,7 @@ local function stepCafe(plotNumber: number, cafe: OpenCafe, now: number)
 		Kittens = cafe.Simulation:GetKittens(),
 		KittenLooks = cafe.KittenLooks,
 		KittenFurs = cafe.KittenFurs,
+		KittenFluffy = cafe.KittenFluffy,
 		Look = data.CafeLook,
 	}
 	Module._getSetter(plotNumber)(state)

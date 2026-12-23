@@ -68,8 +68,14 @@ const HudClientService = require(
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
 )
+const KittenMerge = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenMerge"
+)
 const KittenModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
+)
+const KittenNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenNetwork"
 )
 const KittenTypes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
@@ -101,6 +107,8 @@ const source = Vide.source
 const switch = Vide.switch
 
 const SHOP_TAG = "EggShop"
+-- How long after the first Merge press the second one still confirms.
+const MERGE_CONFIRM_SECONDS = 8
 const WHEEL_ACTION = "HotbarScroll"
 const SLOT_KEYS = {
 	Enum.KeyCode.One,
@@ -162,6 +170,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 				BreedId = breed.Id,
 				Rarity = breed.Rarity,
 				Job = kitten.Job,
+				IsFluffier = kitten.IsFluffier == true,
 			})
 		end
 	end
@@ -191,7 +200,10 @@ local function buildItems(data: PlayerData?): { TileItem }
 			Name = kitten.Name,
 			Color = KittenCatalog.getRarityInfo(kitten.Rarity).Color,
 			Model = KittenModels.get(kitten.BreedId),
-			Badge = if kitten.Job == "Resting" then nil else kitten.Job :: string,
+			Badge = if kitten.Job ~= "Resting"
+				then kitten.Job :: string
+				elseif kitten.IsFluffier then "Fluffier"
+				else nil,
 		})
 	end
 	return items
@@ -218,7 +230,7 @@ local function getIncomePerSecond(data: PlayerData?): number
 	const cuteness = {}
 	for _, kitten in data.Kittens do
 		if kitten and kitten.Job == "Working" then
-			table.insert(cuteness, KittenCatalog.getCuteness(kitten.BreedId))
+			table.insert(cuteness, KittenCatalog.getCuteness(kitten.BreedId, kitten.IsFluffier))
 		end
 	end
 	return CafeRules.getIncomePerSecond(
@@ -479,6 +491,18 @@ local function app(): ScreenGui
 		return nil
 	end)
 
+	local function getRarityName(breedId: string): string
+		const breed = KittenCatalog.getBreed(breedId)
+		return if breed then KittenCatalog.getRarityInfo(breed.Rarity).DisplayName else ""
+	end
+
+	-- The kitten a first Merge press is waiting on, and when it was pressed.
+	const mergeArmed = source(nil :: { Id: string, At: number }?)
+	local function isMergeArmed(kittenId: string): boolean
+		const armed = mergeArmed()
+		return armed ~= nil and armed.Id == kittenId and now() - armed.At < MERGE_CONFIRM_SECONDS
+	end
+
 	const hint = derive(function()
 		return getHint(data(), myCafe(), now())
 	end)
@@ -557,6 +581,10 @@ local function app(): ScreenGui
 				if not breed then
 					return nil
 				end
+				-- A Fluffier title is longer, so its rarity moves to the hint.
+				if kitten.IsFluffier then
+					return `Fluffier {breed.DisplayName}`
+				end
 				return `{breed.DisplayName} ({KittenCatalog.getRarityInfo(breed.Rarity).DisplayName})`
 			end,
 			Hint = function()
@@ -569,65 +597,84 @@ local function app(): ScreenGui
 						then "Walk to an empty cat house and tap Place egg."
 						else "Walk to an empty cat house and press E."
 				end
-				const job = (current.Kitten :: any).Job
-				return if job == "Working"
+				const kitten = current.Kitten :: any
+				if isMergeArmed(kitten.Id) then
+					return "Uses up 2 more kittens."
+				end
+				return if kitten.Job == "Working"
 					then "Working in your cafe."
-					elseif job == "Following" then "Following you around."
+					elseif kitten.Job == "Following" then "Following you around."
+					elseif kitten.IsFluffier then `{getRarityName(kitten.BreedId)}, 50% cuter.`
 					else "Resting at home."
 			end,
-			ActionText = function()
-				const current = selected()
-				if not current or not current.Kitten then
-					return nil
-				end
-				const job = current.Kitten.Job
-				return if job == "Working"
-					then "Rest"
-					elseif job == "Following" then "Stop following"
-					else "Put to work"
-			end,
-			SecondaryText = function()
-				const current = selected()
-				return if current
-						and current.Kitten
-						and current.Kitten.Job == "Resting"
-					then "Follow me"
-					else nil
-			end,
-			OnSecondary = function()
+			Actions = function()
 				const current = selected()
 				const kitten = current and current.Kitten
-				if kitten then
-					invoke(CompanionNetwork.FollowKitten, kitten.Id)
-				end
-			end,
-			DisabledReason = function()
-				const current = selected()
 				const owner = data()
-				if not current or not current.Kitten or not owner then
-					return nil
+				if not kitten or not owner then
+					return {}
 				end
-				if current.Kitten.Job ~= "Resting" then
-					return nil
-				end
-				const working = countWorking(owner)
-				return if working >= owner.CafeSpotCount
-					then `Cafe is full ({working}/{owner.CafeSpotCount})`
-					else nil
-			end,
-			OnAction = function()
-				const current = selected()
-				const kitten = current and current.Kitten
-				if not kitten then
-					return
-				end
+				const kittenId = kitten.Id
 				if kitten.Job == "Working" then
-					invoke(CafeNetwork.UnassignKitten, kitten.Id)
+					return {
+						{
+							Text = "Rest",
+							OnActivate = function()
+								invoke(CafeNetwork.UnassignKitten, kittenId)
+							end,
+						},
+					}
 				elseif kitten.Job == "Following" then
-					invoke(CompanionNetwork.UnfollowKitten, kitten.Id)
-				else
-					invoke(CafeNetwork.AssignKitten, kitten.Id)
+					return {
+						{
+							Text = "Unfollow",
+							OnActivate = function()
+								invoke(CompanionNetwork.UnfollowKitten, kittenId)
+							end,
+						},
+					}
 				end
+
+				const actions: { ItemActionBar.Action } = {}
+				if not kitten.IsFluffier then
+					const matching = #KittenMerge.getDonors(owner.Kittens, kittenId) + 1
+					const armed = isMergeArmed(kittenId)
+					table.insert(actions, {
+						Text = if armed
+							then "Confirm"
+							else `Merge {math.min(matching, KittenMerge.MERGE_COUNT)}/{KittenMerge.MERGE_COUNT}`,
+						Color = Theme.CoinDark,
+						DisabledReason = if matching >= KittenMerge.MERGE_COUNT
+							then nil
+							else `Merging needs {KittenMerge.MERGE_COUNT} of the same kitten, resting`,
+						OnActivate = function()
+							if armed then
+								mergeArmed(nil)
+								invoke(KittenNetwork.MergeKittens, kittenId)
+							else
+								mergeArmed({ Id = kittenId, At = now() })
+							end
+						end,
+					})
+				end
+				table.insert(actions, {
+					Text = "Follow me",
+					Color = Theme.Green,
+					OnActivate = function()
+						invoke(CompanionNetwork.FollowKitten, kittenId)
+					end,
+				})
+				const working = countWorking(owner)
+				table.insert(actions, {
+					Text = "Put to work",
+					DisabledReason = if working >= owner.CafeSpotCount
+						then `Cafe is full ({working}/{owner.CafeSpotCount})`
+						else nil,
+					OnActivate = function()
+						invoke(CafeNetwork.AssignKitten, kittenId)
+					end,
+				})
+				return actions
 			end,
 			Position = function()
 				const slot = if Screen.isTouchLayout() then 50 else 60

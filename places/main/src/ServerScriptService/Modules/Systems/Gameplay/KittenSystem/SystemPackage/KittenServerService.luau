@@ -4,6 +4,8 @@ const DataSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataSharedService"
 )
 const KittenCatalog = require("./KittenCatalog")
+const KittenMerge = require("./KittenMerge")
+const KittenNetwork = require("./KittenNetwork")
 const KittenTypes = require("./KittenTypes")
 
 type Kitten = KittenTypes.Kitten
@@ -48,6 +50,40 @@ function Module:AddKitten(player: Player, breedId: string): Kitten?
 		return nextData
 	end)
 	return kitten
+end
+
+--[[
+	Merges three of the same resting kitten into this one, which becomes
+	Fluffier; the two others are used up. Returns false, changing nothing, for
+	a kitten the player doesn't have, one that isn't resting or is Fluffier
+	already, or when there aren't two matching ones to use.
+]]
+function Module:MergeKittens(player: Player, kittenId: unknown): boolean
+	const data = DataSharedService:GetData(player.UserId)
+	if not data or typeof(kittenId) ~= "string" then
+		return false
+	end
+	const donorIds = KittenMerge.pickDonors(data.Kittens, kittenId)
+	if not donorIds then
+		return false
+	end
+	return DataSharedService:UpdateData(player.UserId, function(current)
+		const nextData = table.clone(current)
+		nextData.Kittens = table.clone(current.Kittens)
+		for _, donorId in donorIds do
+			nextData.Kittens[donorId] = nil
+		end
+		const kept = table.clone(current.Kittens[kittenId] :: Kitten)
+		kept.IsFluffier = true
+		nextData.Kittens[kittenId] = kept
+		return nextData
+	end)
+end
+
+function Module:Init()
+	KittenNetwork.MergeKittens.OnServerInvoke = function(player, kittenId)
+		return Module:MergeKittens(player, kittenId)
+	end
 end
 
 return Module

@@ -60,6 +60,8 @@ export type CafeState = {
 	KittenLooks: { [string]: { [string]: string }? },
 	-- The encoded fur style of each working kitten that has its own, by kitten id.
 	KittenFurs: { [string]: string? },
+	-- Which working kittens are Fluffier, by kitten id.
+	KittenFluffy: { [string]: boolean? },
 	-- The cafe cosmetic worn in each cafe slot.
 	Look: { [string]: string },
 }
