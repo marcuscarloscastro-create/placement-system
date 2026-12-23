@@ -13,6 +13,7 @@ const VideCharm = require("@game/ReplicatedStorage/Packages/VideCharm")
 
 const BackpackPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/BackpackPanel")
+const Accessibility = require("@game/ServerScriptService/Modules/Interface/Accessibility")
 const BackpackSections = require("@game/ServerScriptService/Modules/Interface/BackpackSections")
 const Button = require("@game/ServerScriptService/Modules/Interface/Components/Button")
 const CoinCounter = require("@game/ServerScriptService/Modules/Interface/Components/CoinCounter")
@@ -685,6 +686,11 @@ local function app(): ScreenGui
 		const size = hudSize()
 		return if size.Y > 0 then size / Screen.uiScale() else Screen.viewport()
 	end
+	-- The space a panel's layout has: with larger text a panel grows by the text
+	-- scale, so its contents are laid out in that much less room.
+	local function panelViewport(): Vector2
+		return hudViewport() / Screen.textScale()
+	end
 	const offlinePay = VideCharm.useSignalState(getOfflinePay)
 	const myCafe = VideCharm.useSignalState(function()
 		const plotNumber = PlotClientService:GetMyPlotNumber()
@@ -957,7 +963,7 @@ local function app(): ScreenGui
 		return getHint(data(), myCafe(), now())
 	end)
 
-	return create("ScreenGui")({
+	const hud = create("ScreenGui")({
 		Name = "Hud",
 		-- Above Roblox's touch controls, so an open panel covers the thumbstick and Jump.
 		DisplayOrder = 1,
@@ -978,6 +984,7 @@ local function app(): ScreenGui
 			end,
 			Position = UDim2.new(0.5, 0, 0, 8),
 			AnchorPoint = Vector2.new(0.5, 0),
+			ReducedMotion = GuiService.ReducedMotionEnabled,
 		}),
 
 		show(function()
@@ -1484,7 +1491,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = hudViewport,
+					Viewport = panelViewport,
 				})
 			end,
 			Daily = function()
@@ -1501,7 +1508,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = hudViewport,
+					Viewport = panelViewport,
 				})
 			end,
 			Upgrades = function()
@@ -1529,7 +1536,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = hudViewport,
+					Viewport = panelViewport,
 				})
 			end,
 			Wardrobe = function()
@@ -1612,7 +1619,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = hudViewport,
+					Viewport = panelViewport,
 				})
 			end,
 			Rename = function()
@@ -1637,7 +1644,7 @@ local function app(): ScreenGui
 						OnClose = function()
 							HudClientService:OpenPanel(nil)
 						end,
-						Viewport = hudViewport,
+						Viewport = panelViewport,
 					})
 				end)
 			end,
@@ -1656,7 +1663,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = hudViewport,
+					Viewport = panelViewport,
 				})
 			end,
 			Backpack = function()
@@ -1681,7 +1688,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = hudViewport,
+					Viewport = panelViewport,
 				})
 			end,
 		}),
@@ -1739,7 +1746,7 @@ local function app(): ScreenGui
 				OnClose = function()
 					TradeClientService:Cancel()
 				end,
-				Viewport = hudViewport,
+				Viewport = panelViewport,
 			})
 		end),
 
@@ -1772,6 +1779,8 @@ local function app(): ScreenGui
 			})
 		end),
 	})
+	Accessibility.watch(hud)
+	return hud
 end
 
 local function onInputBegan(input: InputObject, isProcessed: boolean)
@@ -1785,7 +1794,7 @@ local function onInputBegan(input: InputObject, isProcessed: boolean)
 	const slot = table.find(SLOT_KEYS, input.KeyCode)
 	if slot then
 		selectSlot(slot)
-	elseif input.KeyCode == Enum.KeyCode.B then
+	elseif input.KeyCode == Enum.KeyCode.B or input.KeyCode == Enum.KeyCode.ButtonX then
 		HudClientService:TogglePanel("Backpack")
 	elseif input.KeyCode == Enum.KeyCode.ButtonL1 then
 		cycleSlot(-1)

@@ -1,6 +1,7 @@
 --!strict
 
 const CollectionService = game:GetService("CollectionService")
+const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
@@ -200,7 +201,7 @@ local function facing(position: Vector3, stageTop: CFrame, viewer: Vector3?): CF
 end
 
 local function render(now: number)
-	const angle = now * SPIN_SPEED
+	const angle = if GuiService.ReducedMotionEnabled then 0 else now * SPIN_SPEED
 	const character = Players.LocalPlayer.Character
 	const root = character and character.PrimaryPart
 	const viewer = if root then root.Position else nil

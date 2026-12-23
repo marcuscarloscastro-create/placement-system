@@ -5,11 +5,14 @@ const RunService = game:GetService("RunService")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Button = require("./Button")
+const Focus = require("../Focus")
 const ModelViewport = require("./ModelViewport")
 const Theme = require("../Theme")
 
 const cleanup = Vide.cleanup
 const create = Vide.create
+const derive = Vide.derive
+const effect = Vide.effect
 const show = Vide.show
 const source = Vide.source
 
@@ -74,6 +77,8 @@ return function(props: Props): Frame
 	local function isRevealed(): boolean
 		return elapsed() >= revealAt
 	end
+	-- Read by the effect below, so it runs once at the reveal, not every frame.
+	const hasRevealed = derive(isRevealed)
 
 	local function cardScale(): number
 		const t = math.clamp((elapsed() - revealAt) / CARD_POP_SECONDS, 0, 1)
@@ -85,6 +90,21 @@ return function(props: Props): Frame
 			else 1
 		return pop * fit
 	end
+
+	const yay = Button({
+		Name = "Yay",
+		Text = "Yay!",
+		Size = UDim2.fromOffset(180, Theme.PrimaryTarget),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		AnchorPoint = Vector2.new(0.5, 1),
+		OnActivate = props.OnClose,
+	})
+	-- The card, and so the button, only shows once the egg has opened.
+	effect(function()
+		if hasRevealed() then
+			Focus.select(yay)
+		end
+	end)
 
 	const rays = {}
 	if tier >= RAYS_FROM_TIER then
@@ -272,14 +292,7 @@ return function(props: Props): Frame
 					TextColor3 = Theme.Ink,
 					Text = `Cuteness {reveal.Cuteness}   -   Works x{reveal.WorkSpeed} as fast`,
 				}),
-				Button({
-					Name = "Yay",
-					Text = "Yay!",
-					Size = UDim2.fromOffset(180, Theme.PrimaryTarget),
-					Position = UDim2.new(0.5, 0, 1, -14),
-					AnchorPoint = Vector2.new(0.5, 1),
-					OnActivate = props.OnClose,
-				}),
+				yay,
 			}),
 		}),
 		create("Frame")({
