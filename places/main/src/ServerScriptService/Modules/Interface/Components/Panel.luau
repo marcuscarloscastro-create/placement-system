@@ -16,8 +16,9 @@ export type Props = {
 	Content: Instance,
 }
 
--- Room kept between a panel and the screen edges.
-const MARGIN = 24
+-- Room kept between a panel and the edges of the HUD, which already sits inside
+-- Roblox's safe area.
+const MARGIN = 8
 const HEADER_HEIGHT = 60
 
 --[[

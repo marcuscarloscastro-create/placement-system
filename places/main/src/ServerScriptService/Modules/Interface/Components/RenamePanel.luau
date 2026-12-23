@@ -30,10 +30,19 @@ export type Props = {
 }
 
 const BOX_HEIGHT = 52
+-- Below this height the picture moves beside the box instead of above it.
+const SHORT_WINDOW = 420
+const SHORT_PICTURE = 110
+-- Where the box and message start, beside the short picture.
+const SHORT_TEXT_LEFT = SHORT_PICTURE + 12
 
 return function(props: Props): Frame
 	const length = source(utf8.len(props.Initial) or 0)
 	local box: TextBox
+
+	local function isShort(): boolean
+		return props.Viewport().Y < SHORT_WINDOW
+	end
 
 	local function save(name: string)
 		if not props.IsBusy() then
@@ -91,7 +100,11 @@ return function(props: Props): Frame
 
 			create("Frame")({
 				Name = "Picture",
-				Size = UDim2.new(1, 0, 0, 150),
+				Size = function()
+					return if isShort()
+						then UDim2.fromOffset(SHORT_PICTURE, SHORT_PICTURE)
+						else UDim2.new(1, 0, 0, 150)
+				end,
 				BackgroundColor3 = props.Color,
 				BackgroundTransparency = 0.6,
 
@@ -104,8 +117,16 @@ return function(props: Props): Frame
 			}),
 			create("Frame")({
 				Name = "Entry",
-				Size = UDim2.new(1, 0, 0, BOX_HEIGHT),
-				Position = UDim2.fromOffset(0, 164),
+				Size = function()
+					return if isShort()
+						then UDim2.new(1, -SHORT_TEXT_LEFT, 0, BOX_HEIGHT)
+						else UDim2.new(1, 0, 0, BOX_HEIGHT)
+				end,
+				Position = function()
+					return if isShort()
+						then UDim2.fromOffset(SHORT_TEXT_LEFT, 0)
+						else UDim2.fromOffset(0, 164)
+				end,
 				BackgroundTransparency = 1,
 
 				box,
@@ -129,8 +150,16 @@ return function(props: Props): Frame
 			}),
 			create("TextLabel")({
 				Name = "Message",
-				Size = UDim2.new(1, 0, 0, 22),
-				Position = UDim2.fromOffset(0, 224),
+				Size = function()
+					return if isShort()
+						then UDim2.new(1, -SHORT_TEXT_LEFT, 0, 22)
+						else UDim2.new(1, 0, 0, 22)
+				end,
+				Position = function()
+					return if isShort()
+						then UDim2.fromOffset(SHORT_TEXT_LEFT, BOX_HEIGHT + 8)
+						else UDim2.fromOffset(0, 224)
+				end,
 				BackgroundTransparency = 1,
 				FontFace = Theme.BodyFont,
 				TextSize = 17,

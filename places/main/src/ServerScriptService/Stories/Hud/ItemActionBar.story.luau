@@ -19,6 +19,8 @@ const CONTROLS = {
 	LongName = UILabs.Ordered(false, 4),
 	-- Shows the Rename button by the title of a kitten.
 	CanRename = UILabs.Ordered(true, 5),
+	-- The narrow two-row layout used on a small phone.
+	Compact = UILabs.Ordered(false, 6),
 }
 
 type StoryProps = {
@@ -28,6 +30,7 @@ type StoryProps = {
 		CanMerge: () -> boolean,
 		LongName: () -> boolean,
 		CanRename: () -> boolean,
+		Compact: () -> boolean,
 	},
 	target: Frame,
 }
@@ -95,6 +98,7 @@ local function story(props: StoryProps)
 		OnRename = function()
 			print("Rename pressed")
 		end,
+		Compact = controls.Compact,
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 	})

@@ -17,9 +17,9 @@ export type Props = {
 	IsDisabled: (() -> boolean)?,
 	Size: (UDim2 | () -> UDim2)?,
 	Position: (UDim2 | () -> UDim2)?,
-	AnchorPoint: Vector2?,
+	AnchorPoint: (Vector2 | () -> Vector2)?,
 	LayoutOrder: number?,
-	TextSize: number?,
+	TextSize: (number | () -> number)?,
 	Name: string?,
 }
 

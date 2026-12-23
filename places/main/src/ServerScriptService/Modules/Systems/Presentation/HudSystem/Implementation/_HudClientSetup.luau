@@ -162,6 +162,10 @@ const SHORT_RAIL_GAP = 6
 const HOTBAR_THUMB_ROOM = 140
 -- How long after the first Merge press the second one still confirms.
 const MERGE_CONFIRM_SECONDS = 8
+-- A touch screen narrower than this is a small phone.
+const SMALL_PHONE_WIDTH = 860
+-- Where the item bar starts on a small phone: past the thumbstick.
+const COMPACT_BAR_LEFT = 120
 const WHEEL_ACTION = "HotbarScroll"
 const SLOT_KEYS = {
 	Enum.KeyCode.One,
@@ -651,6 +655,10 @@ local function railButton(
 	})
 end
 
+local function isSmallPhone(): boolean
+	return Screen.isTouchLayout() and Screen.viewport().X < SMALL_PHONE_WIDTH
+end
+
 local function app(): ScreenGui
 	const data = VideCharm.useSignalState(DataClientService.getMyData)
 	const items = VideCharm.useSignalState(getItems)
@@ -658,6 +666,14 @@ local function app(): ScreenGui
 	const selectedId = VideCharm.useSignalState(HudClientService.getSelectedItemId)
 	const openPanel = VideCharm.useSignalState(HudClientService.getOpenPanel)
 	const reveal = VideCharm.useSignalState(getReveal)
+	-- The HUD's own size in pixels, which is less than the screen by the inset
+	-- Roblox keeps for its controls.
+	const hudSize = source(Vector2.zero)
+	-- The space panels have, in UI units.
+	local function hudViewport(): Vector2
+		const size = hudSize()
+		return if size.Y > 0 then size / Screen.uiScale() else Screen.viewport()
+	end
 	const offlinePay = VideCharm.useSignalState(getOfflinePay)
 	const myCafe = VideCharm.useSignalState(function()
 		const plotNumber = PlotClientService:GetMyPlotNumber()
@@ -904,8 +920,13 @@ local function app(): ScreenGui
 
 	return create("ScreenGui")({
 		Name = "Hud",
+		-- Above Roblox's touch controls, so an open panel covers the thumbstick and Jump.
+		DisplayOrder = 1,
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 
+		Vide.changed("AbsoluteSize", function(size: Vector2)
+			hudSize(size)
+		end),
 		create("UIScale")({ Scale = Screen.uiScale }),
 
 		CoinCounter({
@@ -1324,11 +1345,17 @@ local function app(): ScreenGui
 					HudClientService:OpenPanel("Rename")
 				end
 			end,
+			Compact = isSmallPhone,
+			-- On a small phone it sits between the thumbstick and the button rail.
 			Position = function()
 				const slot = hotbarSlot()
-				return UDim2.new(0.5, 0, 1, -(slot + 12) - 20)
+				return if isSmallPhone()
+					then UDim2.new(0, COMPACT_BAR_LEFT, 1, -(slot + 12) - 20)
+					else UDim2.new(0.5, 0, 1, -(slot + 12) - 20)
 			end,
-			AnchorPoint = Vector2.new(0.5, 1),
+			AnchorPoint = function()
+				return if isSmallPhone() then Vector2.new(0, 1) else Vector2.new(0.5, 1)
+			end,
 		}),
 
 		Hotbar.component({
@@ -1343,7 +1370,11 @@ local function app(): ScreenGui
 			SlotSize = function()
 				return hotbarSlot()
 			end,
-			Position = UDim2.new(0.5, 0, 1, -10),
+			-- On a small phone it steps left to leave room for the Sprint button
+			-- beside Jump.
+			Position = function()
+				return UDim2.new(0.5, if isSmallPhone() then -16 else 0, 1, -10)
+			end,
 			AnchorPoint = Vector2.new(0.5, 1),
 		}),
 
@@ -1374,7 +1405,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Daily = function()
@@ -1391,7 +1422,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Upgrades = function()
@@ -1419,7 +1450,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Wardrobe = function()
@@ -1502,7 +1533,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Rename = function()
@@ -1527,7 +1558,7 @@ local function app(): ScreenGui
 						OnClose = function()
 							HudClientService:OpenPanel(nil)
 						end,
-						Viewport = Screen.viewport,
+						Viewport = hudViewport,
 					})
 				end)
 			end,
@@ -1546,7 +1577,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Backpack = function()
@@ -1571,7 +1602,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 		}),
@@ -1629,7 +1660,7 @@ local function app(): ScreenGui
 				OnClose = function()
 					TradeClientService:Cancel()
 				end,
-				Viewport = Screen.viewport,
+				Viewport = hudViewport,
 			})
 		end),
 
@@ -1652,7 +1683,7 @@ local function app(): ScreenGui
 			return HatchReveal({
 				Reveal = current,
 				ReducedMotion = GuiService.ReducedMotionEnabled,
-				Viewport = Screen.viewport,
+				Viewport = hudViewport,
 				OnClose = function()
 					setReveal(nil)
 					if revealedKittenId then
