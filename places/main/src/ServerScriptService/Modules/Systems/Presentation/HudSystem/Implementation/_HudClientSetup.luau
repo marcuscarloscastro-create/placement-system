@@ -31,6 +31,7 @@ const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
 const TradePanel = require("@game/ServerScriptService/Modules/Interface/Components/TradePanel")
 const UpgradesPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/UpgradesPanel")
+const VisitPanel = require("@game/ServerScriptService/Modules/Interface/Components/VisitPanel")
 const WardrobePanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/WardrobePanel")
 
@@ -122,6 +123,13 @@ const UpgradeCatalog = require(
 const UpgradeNetwork = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeNetwork"
 )
+const VisitClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Social/VisitSystem/SystemPackage/VisitClientService"
+)
+const VisitRules =
+	require("@game/ServerScriptService/Modules/Systems/Social/VisitSystem/SystemPackage/VisitRules")
+const VisitTypes =
+	require("@game/ServerScriptService/Modules/Systems/Social/VisitSystem/SystemPackage/VisitTypes")
 
 const cleanup = Vide.cleanup
 const create = Vide.create
@@ -537,11 +545,18 @@ local function getDailyReason(status: DailyRewardRules.Status?): string?
 	return nil
 end
 
-local function railButton(text: string, order: number, onActivate: () -> ()): TextButton
+local function railButton(
+	text: string,
+	order: number,
+	height: () -> number,
+	onActivate: () -> ()
+): TextButton
 	return Button({
 		Name = text,
 		Text = text,
-		Size = UDim2.fromOffset(110, Theme.PrimaryTarget),
+		Size = function()
+			return UDim2.fromOffset(110, height())
+		end,
 		LayoutOrder = order,
 		OnActivate = onActivate,
 	})
@@ -636,6 +651,25 @@ local function app(): ScreenGui
 	const isMusicMuted = derive(function(): boolean
 		const current = data()
 		return current ~= nil and current.MusicMuted
+	end)
+
+	const visitBoard = VideCharm.useSignalState(VisitClientService.getBoard)
+	const visitNotice = VideCharm.useSignalState(VisitClientService.getNotice)
+	const visitSort = source("Hearts" :: VisitTypes.SortBy)
+	const visitRows = derive(function(): { VisitTypes.BoardRow }
+		const rows = {}
+		for _, row in visitBoard() do
+			if row then
+				table.insert(rows, row)
+			end
+		end
+		return VisitRules.sortRows(rows, visitSort())
+	end)
+
+	-- Six rail buttons stack too tall for a phone held sideways, so they
+	-- shrink to the smallest touch target there.
+	const railHeight = derive(function(): number
+		return if Screen.isTouchLayout() then Theme.MinimumTarget else Theme.PrimaryTarget
 	end)
 
 	-- What the sky says right now, for the weather chip.
@@ -832,33 +866,61 @@ local function app(): ScreenGui
 			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
 		}),
 
+		create("TextLabel")({
+			Name = "VisitNotice",
+			Size = UDim2.fromOffset(520, 36),
+			Position = UDim2.new(0.5, 0, 0, 228),
+			AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundColor3 = Theme.Paper,
+			BackgroundTransparency = 0.15,
+			FontFace = Theme.Font,
+			TextSize = 20,
+			TextColor3 = Theme.Ink,
+			Text = function()
+				const notice = visitNotice()
+				return if notice then notice.Text else ""
+			end,
+			Visible = function()
+				return visitNotice() ~= nil
+			end,
+
+			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		}),
+
 		create("Frame")({
 			Name = "Rail",
-			Size = UDim2.fromOffset(110, 5 * Theme.PrimaryTarget + 40),
+			Size = function()
+				return UDim2.fromOffset(110, 6 * railHeight() + 50)
+			end,
 			Position = UDim2.new(1, -12, 0.45, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
 			BackgroundTransparency = 1,
 
 			create("UIListLayout")({ Padding = UDim.new(0, 10) }),
-			railButton("Shop", 1, function()
+			railButton("Shop", 1, railHeight, function()
 				HudClientService:TogglePanel("Shop")
 			end),
-			railButton("Bag", 2, function()
+			railButton("Bag", 2, railHeight, function()
 				HudClientService:TogglePanel("Backpack")
 			end),
-			railButton("Upgrades", 3, function()
+			railButton("Upgrades", 3, railHeight, function()
 				HudClientService:TogglePanel("Upgrades")
 			end),
-			railButton("Style", 4, function()
+			railButton("Visit", 6, railHeight, function()
+				HudClientService:TogglePanel("Visit")
+			end),
+			railButton("Style", 4, railHeight, function()
 				HudClientService:TogglePanel("Wardrobe")
 			end),
 			create("Frame")({
 				Name = "DailyRail",
-				Size = UDim2.fromOffset(110, Theme.PrimaryTarget),
+				Size = function()
+					return UDim2.fromOffset(110, railHeight())
+				end,
 				LayoutOrder = 5,
 				BackgroundTransparency = 1,
 
-				railButton("Daily", 1, function()
+				railButton("Daily", 1, railHeight, function()
 					HudClientService:TogglePanel("Daily")
 				end),
 				-- Marks a reward waiting to be claimed; the "!" keeps it from
@@ -1140,6 +1202,24 @@ local function app(): ScreenGui
 					end,
 					OnApplyFur = function(kittenId, colors, speed)
 						invoke(CosmeticsNetwork.SetFurStyle, kittenId, colors, speed)
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
+			Visit = function()
+				return VisitPanel({
+					Rows = visitRows,
+					SortBy = visitSort,
+					OnSortBy = function(sortBy)
+						visitSort(sortBy)
+					end,
+					MyUserId = Players.LocalPlayer.UserId,
+					OnVisit = function(userId)
+						VisitClientService:VisitPlayer(userId)
+						HudClientService:OpenPanel(nil)
 					end,
 					OnClose = function()
 						HudClientService:OpenPanel(nil)

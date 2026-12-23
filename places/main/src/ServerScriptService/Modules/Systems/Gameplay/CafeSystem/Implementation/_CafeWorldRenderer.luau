@@ -336,6 +336,10 @@ local function renderKittens(view: PlotView, state: CafeState, now: number)
 		if not walker then
 			const template = KittenModels.get(job.BreedId) or KittenTypes.Models:GetChildren()[1]
 			const created = newWalker(template :: Model, view.Folder, start)
+			-- Set before the tag, so systems reacting to the tag can tell whose
+			-- kitten it is.
+			created.Model:SetAttribute("CafeOwnerId", state.OwnerUserId)
+			created.Model:SetAttribute("CafeKittenId", id)
 			CollectionService:AddTag(created.Model, KittenLifeCatalog.KITTEN_TAG)
 			view.Kittens[id] = created
 			walker = created

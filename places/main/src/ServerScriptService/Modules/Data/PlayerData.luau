@@ -39,6 +39,11 @@ export type PlayerData = {
 	LastOnline: number,
 	-- Whether the player turned the music off.
 	MusicMuted: boolean,
+	-- Hearts other players left on this player's cafe, in all.
+	Hearts: number,
+	-- The UTC day number a Heart was last given to each cafe, by the owner's
+	-- UserId as a string. Only today's entries are kept.
+	HeartsGiven: { [string]: number },
 	HasStarted: boolean,
 	TutorialStep: number,
 }
@@ -67,6 +72,8 @@ function Module.new(): PlayerData
 		DailyClaims = 0,
 		LastOnline = 0,
 		MusicMuted = false,
+		Hearts = 0,
+		HeartsGiven = {},
 		HasStarted = false,
 		TutorialStep = 0,
 	}
