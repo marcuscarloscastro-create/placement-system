@@ -666,6 +666,14 @@ local function app(): ScreenGui
 	const selectedId = VideCharm.useSignalState(HudClientService.getSelectedItemId)
 	const openPanel = VideCharm.useSignalState(HudClientService.getOpenPanel)
 	const reveal = VideCharm.useSignalState(getReveal)
+	-- The HUD's own size in pixels, which is less than the screen by the inset
+	-- Roblox keeps for its controls.
+	const hudSize = source(Vector2.zero)
+	-- The space panels have, in UI units.
+	local function hudViewport(): Vector2
+		const size = hudSize()
+		return if size.Y > 0 then size / Screen.uiScale() else Screen.viewport()
+	end
 	const offlinePay = VideCharm.useSignalState(getOfflinePay)
 	const myCafe = VideCharm.useSignalState(function()
 		const plotNumber = PlotClientService:GetMyPlotNumber()
@@ -916,6 +924,9 @@ local function app(): ScreenGui
 		DisplayOrder = 1,
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 
+		Vide.changed("AbsoluteSize", function(size: Vector2)
+			hudSize(size)
+		end),
 		create("UIScale")({ Scale = Screen.uiScale }),
 
 		CoinCounter({
@@ -1394,7 +1405,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Daily = function()
@@ -1411,7 +1422,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Upgrades = function()
@@ -1439,7 +1450,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Wardrobe = function()
@@ -1522,7 +1533,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Rename = function()
@@ -1547,7 +1558,7 @@ local function app(): ScreenGui
 						OnClose = function()
 							HudClientService:OpenPanel(nil)
 						end,
-						Viewport = Screen.viewport,
+						Viewport = hudViewport,
 					})
 				end)
 			end,
@@ -1566,7 +1577,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 			Backpack = function()
@@ -1591,7 +1602,7 @@ local function app(): ScreenGui
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
 					end,
-					Viewport = Screen.viewport,
+					Viewport = hudViewport,
 				})
 			end,
 		}),
@@ -1649,7 +1660,7 @@ local function app(): ScreenGui
 				OnClose = function()
 					TradeClientService:Cancel()
 				end,
-				Viewport = Screen.viewport,
+				Viewport = hudViewport,
 			})
 		end),
 
@@ -1672,7 +1683,7 @@ local function app(): ScreenGui
 			return HatchReveal({
 				Reveal = current,
 				ReducedMotion = GuiService.ReducedMotionEnabled,
-				Viewport = Screen.viewport,
+				Viewport = hudViewport,
 				OnClose = function()
 					setReveal(nil)
 					if revealedKittenId then
