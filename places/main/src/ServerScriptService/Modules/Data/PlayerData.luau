@@ -31,6 +31,10 @@ export type PlayerData = {
 	OwnedCosmetics: { [string]: boolean },
 	-- The cafe cosmetic worn in each cafe slot, by slot name.
 	CafeLook: { [string]: string },
+	-- The UTC day number of the last daily reward claim (0 before the first),
+	-- and how many daily rewards were claimed in all.
+	LastDailyClaimDay: number,
+	DailyClaims: number,
 	-- Unix seconds when the player last left, or 0 before their first visit.
 	LastOnline: number,
 	HasStarted: boolean,
@@ -57,6 +61,8 @@ function Module.new(): PlayerData
 		HasBiggerNursery = false,
 		OwnedCosmetics = {},
 		CafeLook = {},
+		LastDailyClaimDay = 0,
+		DailyClaims = 0,
 		LastOnline = 0,
 		HasStarted = false,
 		TutorialStep = 0,

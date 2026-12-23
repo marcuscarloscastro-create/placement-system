@@ -15,7 +15,10 @@ const BackpackPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/BackpackPanel")
 const Button = require("@game/ServerScriptService/Modules/Interface/Components/Button")
 const CoinCounter = require("@game/ServerScriptService/Modules/Interface/Components/CoinCounter")
+const DailyRewardPanel =
+	require("@game/ServerScriptService/Modules/Interface/Components/DailyRewardPanel")
 const EggShopPanel = require("@game/ServerScriptService/Modules/Interface/Components/EggShopPanel")
+const Format = require("@game/ServerScriptService/Modules/Interface/Format")
 const HatchReveal = require("@game/ServerScriptService/Modules/Interface/Components/HatchReveal")
 const Hotbar = require("@game/ServerScriptService/Modules/Interface/Components/Hotbar")
 const ItemActionBar =
@@ -49,6 +52,15 @@ const CosmeticsNetwork = require(
 )
 const CurrencyNetwork = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CurrencySystem/SystemPackage/CurrencyNetwork"
+)
+const DailyRewardCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/DailyRewardSystem/SystemPackage/DailyRewardCatalog"
+)
+const DailyRewardNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/DailyRewardSystem/SystemPackage/DailyRewardNetwork"
+)
+const DailyRewardRules = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/DailyRewardSystem/SystemPackage/DailyRewardRules"
 )
 const DataClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataClientService"
@@ -443,6 +455,40 @@ local function getHint(data: PlayerData?, cafe: any, now: number): string?
 	return nil
 end
 
+local function buildDailyDays(status: DailyRewardRules.Status?): { DailyRewardPanel.Day }
+	const days = {}
+	if not status then
+		return days
+	end
+	for step, reward in DailyRewardCatalog.Rewards do
+		const state: DailyRewardPanel.DayState = if step < status.Step
+			then "Claimed"
+			elseif step > status.Step then "Later"
+			elseif status.Block then "Next"
+			else "Ready"
+		table.insert(days, {
+			Step = step,
+			Reward = if reward.Kind == "Coins"
+				then `{Format.number(reward.Amount)} coins`
+				else EggCatalog.getEgg(reward.Tier).DisplayName,
+			State = state,
+			IsFinal = step == DailyRewardCatalog.CYCLE_LENGTH,
+		})
+	end
+	return days
+end
+
+local function getDailyReason(status: DailyRewardRules.Status?): string?
+	if not status then
+		return "Loading"
+	elseif status.Block == "ClaimedToday" then
+		return `Next reward in {Format.duration(status.SecondsUntilNextDay)}`
+	elseif status.Block == "BagFull" then
+		return "Your bag is full of eggs"
+	end
+	return nil
+end
+
 local function railButton(text: string, order: number, onActivate: () -> ()): TextButton
 	return Button({
 		Name = text,
@@ -473,6 +519,11 @@ local function app(): ScreenGui
 			now(time)
 		end
 	end))
+
+	const dailyStatus = derive(function(): DailyRewardRules.Status?
+		const current = data()
+		return if current then DailyRewardRules.getStatus(current, now()) else nil
+	end)
 
 	const selected = derive(function(): Selected?
 		const id = selectedId()
@@ -547,7 +598,7 @@ local function app(): ScreenGui
 
 		create("Frame")({
 			Name = "Rail",
-			Size = UDim2.fromOffset(110, 4 * Theme.PrimaryTarget + 30),
+			Size = UDim2.fromOffset(110, 5 * Theme.PrimaryTarget + 40),
 			Position = UDim2.new(1, -12, 0.45, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
 			BackgroundTransparency = 1,
@@ -565,6 +616,37 @@ local function app(): ScreenGui
 			railButton("Style", 4, function()
 				HudClientService:TogglePanel("Wardrobe")
 			end),
+			create("Frame")({
+				Name = "DailyRail",
+				Size = UDim2.fromOffset(110, Theme.PrimaryTarget),
+				LayoutOrder = 5,
+				BackgroundTransparency = 1,
+
+				railButton("Daily", 1, function()
+					HudClientService:TogglePanel("Daily")
+				end),
+				-- Marks a reward waiting to be claimed; the "!" keeps it from
+				-- relying on color alone.
+				create("TextLabel")({
+					Name = "Waiting",
+					Size = UDim2.fromOffset(24, 24),
+					Position = UDim2.new(1, -2, 0, 2),
+					AnchorPoint = Vector2.new(1, 0),
+					ZIndex = 2,
+					BackgroundColor3 = Theme.Coin,
+					FontFace = Theme.Font,
+					TextSize = 18,
+					TextColor3 = Theme.Ink,
+					Text = "!",
+					Visible = function()
+						const status = dailyStatus()
+						return status ~= nil and status.Block == nil
+					end,
+
+					create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+					create("UIStroke")({ Color = Theme.CoinDark, Thickness = 2 }),
+				}),
+			}),
 		}),
 
 		ItemActionBar({
@@ -722,6 +804,23 @@ local function app(): ScreenGui
 					end,
 					OnBuy = function(tier)
 						invoke(EggNetwork.BuyEgg, tier)
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
+			Daily = function()
+				return DailyRewardPanel({
+					Days = function()
+						return buildDailyDays(dailyStatus())
+					end,
+					Reason = function()
+						return getDailyReason(dailyStatus())
+					end,
+					OnClaim = function()
+						invoke(DailyRewardNetwork.Claim)
 					end,
 					OnClose = function()
 						HudClientService:OpenPanel(nil)
