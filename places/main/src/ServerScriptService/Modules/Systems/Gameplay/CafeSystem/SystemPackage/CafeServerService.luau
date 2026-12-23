@@ -156,7 +156,7 @@ function Module:DeliverOrder(player: Player, kittenId: string, orderPrice: numbe
 	end
 	const total = orderPrice
 		+ CafeRules.getTip(orderPrice, KittenCatalog.getCuteness(kitten.BreedId, kitten.IsFluffier))
-	if not CurrencyServerService:AddCoins(player, total) then
+	if not CurrencyServerService:AddCoins(player, total, { Reason = "Income" }) then
 		return 0
 	end
 	return total

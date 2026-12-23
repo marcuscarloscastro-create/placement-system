@@ -44,7 +44,7 @@ function Module:ClaimAt(player: Player, now: number): boolean
 		return nextData
 	end)
 	if claimed and reward.Kind == "Coins" then
-		CurrencyServerService:AddCoins(player, reward.Amount)
+		CurrencyServerService:AddCoins(player, reward.Amount, { Reason = "DailyReward" })
 	end
 	return claimed
 end
