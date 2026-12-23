@@ -4,6 +4,9 @@ const MarketplaceService = game:GetService("MarketplaceService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
+const DataServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataServerService"
+)
 const DataSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataSharedService"
 )
@@ -27,7 +30,26 @@ export type ProductGrant = {
 	Grant: (player: Player, productId: number) -> (),
 }
 
+--[[
+	What the service does outside its own data, so a spec can stand in for it.
+]]
+export type Environment = {
+	-- Writes the player's data to the store at once.
+	saveNow: (player: Player) -> (),
+}
+
 local Module = {}
+
+local environment: Environment = {
+	saveNow = function(player)
+		DataServerService:SaveNow(player)
+	end,
+}
+
+-- Swaps in another environment. Only a spec does this.
+function Module:SetEnvironment(replacement: Environment)
+	environment = replacement
+end
 
 const productGrants: { ProductGrant } = {}
 
@@ -37,6 +59,26 @@ const productGrants: { ProductGrant } = {}
 ]]
 function Module:RegisterProductGrant(grant: ProductGrant)
 	table.insert(productGrants, grant)
+end
+
+-- Seconds a player waits between purchase prompts.
+Module.PROMPT_COOLDOWN_SECONDS = 2
+
+-- When each player was last allowed a prompt, by os.clock().
+const lastPromptAt: { [number]: number? } = {}
+
+--[[
+	Whether the player may be shown a purchase prompt now, counting it if so.
+	A client can ask for a prompt as often as it likes, and each one opens a
+	Roblox window over the game. `clock` is a reading of os.clock().
+]]
+function Module:AllowPrompt(player: Player, clock: number): boolean
+	const last = lastPromptAt[player.UserId]
+	if last and clock - last < Module.PROMPT_COOLDOWN_SECONDS then
+		return false
+	end
+	lastPromptAt[player.UserId] = clock
+	return true
 end
 
 -- The house each player last asked to hatch, until their purchase finishes.
@@ -258,16 +300,30 @@ function Module:ApplyGamePasses(player: Player)
 	end)
 end
 
+--[[
+	Grants a bought product, then saves the player's data before telling
+	Roblox it is done: once PurchaseGranted is returned the receipt is never
+	sent again, so a crash before the save would lose what was paid for.
+]]
+function Module:ConfirmPurchase(
+	player: Player,
+	productId: number,
+	purchaseId: string
+): Enum.ProductPurchaseDecision
+	if not Module:GrantProduct(player, productId, purchaseId) then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	environment.saveNow(player)
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
 local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDecision
 	const player = Players:GetPlayerByUserId(info.PlayerId)
 	if not player then
 		-- They left before it finished; Roblox sends it again when they return.
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	const granted = Module:GrantProduct(player, info.ProductId, tostring(info.PurchaseId))
-	return if granted
-		then Enum.ProductPurchaseDecision.PurchaseGranted
-		else Enum.ProductPurchaseDecision.NotProcessedYet
+	return Module:ConfirmPurchase(player, info.ProductId, tostring(info.PurchaseId))
 end
 
 --[[
@@ -289,6 +345,9 @@ function Module:Init()
 		return
 	end
 	MonetizationNetwork.RequestInstantHatch.OnServerInvoke = function(player, houseNumber)
+		if not Module:AllowPrompt(player, os.clock()) then
+			return false
+		end
 		const productId = Module:BeginInstantHatch(player, houseNumber)
 		if not productId then
 			return false
@@ -297,6 +356,9 @@ function Module:Init()
 		return true
 	end
 	MonetizationNetwork.RequestExtraHouse.OnServerInvoke = function(player)
+		if not Module:AllowPrompt(player, os.clock()) then
+			return false
+		end
 		const productId = Module:GetExtraHouseProduct(player)
 		if not productId then
 			return false
@@ -305,6 +367,9 @@ function Module:Init()
 		return true
 	end
 	MonetizationNetwork.RequestBiggerNursery.OnServerInvoke = function(player)
+		if not Module:AllowPrompt(player, os.clock()) then
+			return false
+		end
 		const passId = Module:GetBiggerNurseryPass(player)
 		if not passId then
 			return false
@@ -322,6 +387,7 @@ function Module:Init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		pendingHatches[player.UserId] = nil
+		lastPromptAt[player.UserId] = nil
 	end)
 end
 

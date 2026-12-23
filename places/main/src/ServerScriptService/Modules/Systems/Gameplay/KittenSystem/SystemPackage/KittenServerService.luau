@@ -1,5 +1,6 @@
 --!strict
 
+const Players = game:GetService("Players")
 const TextService = game:GetService("TextService")
 
 const DataSharedService = require(
@@ -20,6 +21,11 @@ export type NameFilter = (player: Player, text: string) -> string?
 local Module = {}
 
 Module.MAX_KITTENS = 300
+-- Seconds a player waits between names sent to Roblox's filter.
+Module.RENAME_COOLDOWN_SECONDS = 2
+
+-- When each player last asked for a name to be checked, by os.clock().
+const lastRenameAt: { [number]: number? } = {}
 
 local function filterWithTextService(player: Player, text: string): string?
 	-- FilterStringAsync throws when Roblox's filter service is unreachable.
@@ -106,10 +112,18 @@ end
 
 --[[
 	Gives a kitten a nickname, or clears it with an empty name. A name Roblox's
-	filter would change is refused instead of saved with # marks in it. Returns
-	whether it was saved and then the saved name, or why it wasn't.
+	filter would change is refused instead of saved with # marks in it. Names
+	reach the filter at most once per RENAME_COOLDOWN_SECONDS for each player,
+	so a client can't use up the server's filter requests. Returns whether it
+	was saved and then the saved name, or why it wasn't. `clock` is a reading
+	of os.clock().
 ]]
-function Module:RenameKitten(player: Player, kittenId: unknown, name: unknown): (boolean, string)
+function Module:RenameKitten(
+	player: Player,
+	kittenId: unknown,
+	name: unknown,
+	clock: number?
+): (boolean, string)
 	const data = DataSharedService:GetData(player.UserId)
 	if not data or typeof(kittenId) ~= "string" or not data.Kittens[kittenId] then
 		return false, "That kitten isn't in your bag."
@@ -119,6 +133,13 @@ function Module:RenameKitten(player: Player, kittenId: unknown, name: unknown): 
 		return false, problem or "That name can't be used."
 	end
 	if cleaned ~= "" then
+		const now = clock or os.clock()
+		const last = lastRenameAt[player.UserId]
+		if last and now - last < Module.RENAME_COOLDOWN_SECONDS then
+			return false, "Wait a moment before renaming again."
+		end
+		-- Stamped before the filter yields, so requests sent together can't all pass.
+		lastRenameAt[player.UserId] = now
 		const filtered = nameFilter(player, cleaned)
 		if not filtered then
 			return false, "Couldn't check that name. Try again."
@@ -151,6 +172,9 @@ function Module:Init()
 	KittenNetwork.RenameKitten.OnServerInvoke = function(player, kittenId, name)
 		return Module:RenameKitten(player, kittenId, name)
 	end
+	Players.PlayerRemoving:Connect(function(player)
+		lastRenameAt[player.UserId] = nil
+	end)
 end
 
 return Module

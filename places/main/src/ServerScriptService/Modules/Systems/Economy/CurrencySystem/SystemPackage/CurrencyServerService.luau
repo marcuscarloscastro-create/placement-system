@@ -11,10 +11,35 @@ const OfflineRules = require("./OfflineRules")
 const PlayerData = require("@game/ServerScriptService/Modules/Data/PlayerData")
 
 const INCOME_INTERVAL = 1
+-- How often a player's LastOnline moves forward while they play. A crash
+-- loses at most this much of the time they were here.
+const ONLINE_STAMP_SECONDS = 60
 
 type PlayerData = PlayerData.PlayerData
 
+--[[
+	What the service does outside its own data, so a spec can stand in for it.
+]]
+export type Environment = {
+	-- Tells the player's client what the time away paid.
+	sendOfflinePay: (player: Player, pay: number, secondsAway: number) -> (),
+}
+
 local Module = {}
+
+local environment: Environment = {
+	sendOfflinePay = function(player, pay, secondsAway)
+		CurrencyNetwork.OfflinePay:FireClient(player, pay, secondsAway)
+	end,
+}
+
+-- Swaps in another environment. Only a spec does this.
+function Module:SetEnvironment(replacement: Environment)
+	environment = replacement
+end
+
+-- Players whose time away is settled, so their LastOnline now means "here".
+const settledPlayers: { [number]: true? } = {}
 
 local incomeProvider: (PlayerData) -> number = function(_data)
 	return 0
@@ -66,19 +91,49 @@ function Module:TrySpend(player: Player, amount: number): boolean
 	end)
 end
 
+local function stampOnline(player: Player, now: number)
+	DataSharedService:UpdateData(player.UserId, function(current)
+		const nextData = table.clone(current)
+		nextData.LastOnline = now
+		return nextData
+	end)
+end
+
+--[[
+	Moves LastOnline forward for a player whose time away was already paid,
+	once it is ONLINE_STAMP_SECONDS old. `now` is in Unix seconds.
+]]
+function Module:KeepOnlineStamp(player: Player, now: number)
+	const data = DataSharedService:GetData(player.UserId)
+	if not data or not settledPlayers[player.UserId] then
+		return
+	end
+	if now - data.LastOnline >= ONLINE_STAMP_SECONDS then
+		stampOnline(player, now)
+	end
+end
+
 --[[
 	Pays a returning player for their time away and tells their client.
-	First visits pay nothing.
+	First visits pay nothing. The time away is paid once: LastOnline is moved
+	to now, and kept moving while they play, because it is only written when a
+	session ends cleanly. After a crash it would otherwise still hold the end of
+	the session before, and the next join would pay that time again.
 ]]
 function Module:PayOfflineEarnings(player: Player)
 	const data = DataSharedService:GetData(player.UserId)
-	if not data or data.LastOnline <= 0 then
+	if not data then
 		return
 	end
-	const secondsAway = os.time() - data.LastOnline
-	const pay = OfflineRules.getOfflinePay(incomeProvider(data), secondsAway)
+	const now = os.time()
+	const secondsAway = now - data.LastOnline
+	const pay = if data.LastOnline <= 0
+		then 0
+		else OfflineRules.getOfflinePay(incomeProvider(data), secondsAway)
+	settledPlayers[player.UserId] = true
+	stampOnline(player, now)
 	if pay > 0 and Module:AddCoins(player, pay) then
-		CurrencyNetwork.OfflinePay:FireClient(player, pay, secondsAway)
+		environment.sendOfflinePay(player, pay, secondsAway)
 	end
 end
 
@@ -88,6 +143,7 @@ local function payIncome()
 		if income > 0 then
 			Module:AddCoins(player, math.floor(income * INCOME_INTERVAL))
 		end
+		Module:KeepOnlineStamp(player, os.time())
 	end
 end
 
@@ -95,6 +151,9 @@ function Module:Start()
 	if not RunService:IsRunning() then
 		return
 	end
+	Players.PlayerRemoving:Connect(function(player)
+		settledPlayers[player.UserId] = nil
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(INCOME_INTERVAL)
