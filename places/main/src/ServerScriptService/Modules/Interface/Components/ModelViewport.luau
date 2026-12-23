@@ -1,8 +1,12 @@
 --!strict
 
+const RunService = game:GetService("RunService")
+
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const cleanup = Vide.cleanup
 const create = Vide.create
+const source = Vide.source
 
 export type Props = {
 	-- Cloned, so the template stays as it is. Without one, a flat oval in
@@ -11,6 +15,9 @@ export type Props = {
 	FallbackColor: Color3,
 	-- Behind the model, so a light model still stands out on a light card.
 	GlowColor: Color3?,
+	-- Turns the model slowly around, unless ReducedMotion is on.
+	Spin: boolean?,
+	ReducedMotion: boolean?,
 	Size: UDim2,
 	Position: UDim2?,
 	AnchorPoint: Vector2?,
@@ -21,6 +28,7 @@ const FIELD_OF_VIEW = 30
 const VIEW_ANGLE = CFrame.Angles(0, math.rad(25), 0) * CFrame.Angles(math.rad(12), 0, 0)
 -- Room around the model, as a share of its size.
 const MARGIN = 1.1
+const SPIN_SPEED = math.rad(30)
 
 local function fallback(color: Color3): Frame
 	return create("Frame")({
@@ -35,8 +43,15 @@ local function fallback(color: Color3): Frame
 	})
 end
 
-local function viewport(template: Model): ViewportFrame
+local function viewport(template: Model, isSpinning: boolean): ViewportFrame
 	const model = template:Clone()
+	-- Radians the camera has gone around the model.
+	const heading = source(0)
+	if isSpinning then
+		cleanup(RunService.Heartbeat:Connect(function(deltaTime)
+			heading(heading() + SPIN_SPEED * deltaTime)
+		end))
+	end
 	-- Models face -Z, so the camera looks at the front from -Z.
 	const center, size = model:GetBoundingBox()
 	-- Fit the taller of height and width; viewports here are wider than tall.
@@ -44,10 +59,13 @@ local function viewport(template: Model): ViewportFrame
 	const distance = halfExtent / math.tan(math.rad(FIELD_OF_VIEW / 2)) + size.Z / 2
 	const camera = create("Camera")({
 		FieldOfView = FIELD_OF_VIEW,
-		CFrame = CFrame.new(center.Position)
-			* VIEW_ANGLE
-			* CFrame.Angles(0, math.pi, 0)
-			* CFrame.new(0, 0, distance),
+		CFrame = function()
+			return CFrame.new(center.Position)
+				* CFrame.Angles(0, heading(), 0)
+				* VIEW_ANGLE
+				* CFrame.Angles(0, math.pi, 0)
+				* CFrame.new(0, 0, distance)
+		end,
 	})
 
 	return create("ViewportFrame")({
@@ -90,6 +108,8 @@ return function(props: Props): Frame
 				Rotation = 90,
 			}),
 		}),
-		if props.Model then viewport(props.Model) else fallback(props.FallbackColor),
+		if props.Model
+			then viewport(props.Model, props.Spin == true and not props.ReducedMotion)
+			else fallback(props.FallbackColor),
 	})
 end

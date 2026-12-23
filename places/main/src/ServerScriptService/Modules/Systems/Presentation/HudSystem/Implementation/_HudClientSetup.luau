@@ -264,10 +264,8 @@ local function countWorking(data: PlayerData): number
 	return count
 end
 
-local function getIncomePerSecond(data: PlayerData?): number
-	if not data then
-		return 0
-	end
+-- Coins a second the cafe would earn at the given Decor and Menu levels.
+local function getIncomeAt(data: PlayerData, decorLevel: number, menuLevel: number): number
 	const cuteness = {}
 	for _, kitten in data.Kittens do
 		if kitten and kitten.Job == "Working" then
@@ -276,8 +274,33 @@ local function getIncomePerSecond(data: PlayerData?): number
 	end
 	return CafeRules.getIncomePerSecond(
 		cuteness,
-		UpgradeCatalog.getIncomeMultiplier(data.DecorLevel, data.MenuLevel)
+		UpgradeCatalog.getIncomeMultiplier(decorLevel, menuLevel)
 	)
+end
+
+local function getIncomePerSecond(data: PlayerData?): number
+	if not data then
+		return 0
+	end
+	return getIncomeAt(data, data.DecorLevel, data.MenuLevel)
+end
+
+-- What buying the next level of an upgrade changes, or nil at the top level.
+local function describeChange(id: string, level: number, data: PlayerData): string?
+	if id == "Decor" then
+		return `{Format.rate(getIncomeAt(data, level, data.MenuLevel))} to {Format.rate(
+			getIncomeAt(data, level + 1, data.MenuLevel)
+		)} coins/s`
+	elseif id == "Menu" then
+		return `{Format.rate(getIncomeAt(data, data.DecorLevel, level))} to {Format.rate(
+			getIncomeAt(data, data.DecorLevel, level + 1)
+		)} coins/s`
+	end
+	const unit = if id == "Houses"
+		then "cat houses"
+		elseif id == "Spots" then "kitten spots"
+		else "seats"
+	return `{level} to {level + 1} {unit}`
 end
 
 local function buildUpgradeRows(data: PlayerData?): { UpgradesPanel.UpgradeRow }
@@ -295,6 +318,7 @@ local function buildUpgradeRows(data: PlayerData?): { UpgradesPanel.UpgradeRow }
 			Level = level,
 			MaxLevel = info.MaxLevel,
 			Cost = UpgradeCatalog.getCost(info, level),
+			Change = if level < info.MaxLevel then describeChange(id, level, data) else nil,
 		})
 	end
 	return rows
@@ -312,6 +336,8 @@ local function buildRobuxRows(data: PlayerData?): { UpgradesPanel.RobuxRow }
 			Name = "+1 Cat House",
 			Description = "Build a cat house right away",
 			Price = extraHouse.Robux,
+			Model = EggTypes.CatHouse,
+			Badge = "+1",
 			Reason = if data.HouseCount >= MonetizationCatalog.MAX_HOUSES
 				then "All houses built"
 				elseif not MonetizationCatalog.isConfigured(extraHouse.ProductId) then "Coming soon"
@@ -322,6 +348,8 @@ local function buildRobuxRows(data: PlayerData?): { UpgradesPanel.RobuxRow }
 			Name = "Bigger Nursery",
 			Description = `{MonetizationCatalog.BIGGER_NURSERY_HOUSES} more cat houses, forever`,
 			Price = nursery.Robux,
+			Model = EggTypes.CatHouse,
+			Badge = `+{MonetizationCatalog.BIGGER_NURSERY_HOUSES}`,
 			Reason = if data.HasBiggerNursery
 				then "Owned"
 				elseif not MonetizationCatalog.isConfigured(nursery.GamePassId) then "Coming soon"
@@ -334,12 +362,19 @@ const SHOP_EGGS: { EggShopPanel.EggCard } = {}
 for index = 1, #KittenCatalog.Rarities do
 	const tier: Rarity = KittenCatalog.Rarities[index]
 	const egg = EggCatalog.getEgg(tier)
-	const odds = {}
+	const groups = {}
 	for _, entry in egg.Odds do
-		table.insert(
-			odds,
-			`{math.round(entry.Chance * 100)}% {KittenCatalog.getRarityInfo(entry.Rarity).DisplayName}`
-		)
+		const info = KittenCatalog.getRarityInfo(entry.Rarity)
+		const kittens = {}
+		for _, breed in KittenCatalog.getBreedsOfRarity(entry.Rarity) do
+			table.insert(kittens, { Id = breed.Id, Name = breed.DisplayName })
+		end
+		table.insert(groups, {
+			RarityName = info.DisplayName,
+			Color = info.Color,
+			Percent = math.round(entry.Chance * 100),
+			Kittens = kittens,
+		})
 	end
 	table.insert(SHOP_EGGS, {
 		Tier = tier :: string,
@@ -347,7 +382,7 @@ for index = 1, #KittenCatalog.Rarities do
 		Price = egg.Price,
 		HatchSeconds = egg.HatchSeconds,
 		Color = KittenCatalog.getRarityInfo(tier).Color,
-		Odds = table.concat(odds, ", "),
+		Groups = groups,
 	})
 end
 
@@ -384,13 +419,26 @@ local function buildWardrobeRows(
 	return rows
 end
 
--- Looked up when the shop opens: right after joining, the egg models may
--- still be arriving.
+-- Looked up when the shop opens: right after joining, the egg and kitten
+-- models may still be arriving.
 local function withModels(cards: { EggShopPanel.EggCard }): { EggShopPanel.EggCard }
 	const withModel = {}
 	for _, card in cards do
 		const copy = table.clone(card)
 		copy.Model = EggTypes.Eggs:FindFirstChild(card.Tier) :: Model?
+		const groups = {}
+		for _, group in card.Groups do
+			const groupCopy = table.clone(group)
+			const kittens = {}
+			for _, kitten in group.Kittens do
+				const kittenCopy = table.clone(kitten)
+				kittenCopy.Model = KittenModels.get(kitten.Id)
+				table.insert(kittens, kittenCopy)
+			end
+			groupCopy.Kittens = kittens
+			table.insert(groups, groupCopy)
+		end
+		copy.Groups = groups
 		table.insert(withModel, copy)
 	end
 	return withModel

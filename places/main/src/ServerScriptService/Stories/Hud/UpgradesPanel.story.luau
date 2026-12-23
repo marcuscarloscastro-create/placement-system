@@ -3,6 +3,8 @@
 const UILabs = require("@game/ServerScriptService/Tests/Packages/UILabs")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const EggTypes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
 const UpgradeCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeCatalog"
 )
@@ -62,6 +64,7 @@ local function story(props: StoryProps)
 					Level = level,
 					MaxLevel = info.MaxLevel,
 					Cost = UpgradeCatalog.getCost(info, level),
+					Change = if level < info.MaxLevel then `{level} to {level + 1}` else nil,
 				})
 			end
 			return rows
@@ -76,6 +79,8 @@ local function story(props: StoryProps)
 					Description = "Build a cat house right away",
 					Price = 99,
 					Reason = reason,
+					Model = EggTypes.CatHouse,
+					Badge = "+1",
 				},
 				{
 					Id = "BiggerNursery",
@@ -83,6 +88,8 @@ local function story(props: StoryProps)
 					Description = "3 more cat houses, forever",
 					Price = 399,
 					Reason = reason,
+					Model = EggTypes.CatHouse,
+					Badge = "+3",
 				},
 			}
 		end,

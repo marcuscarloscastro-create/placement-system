@@ -4,6 +4,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Button = require("./Button")
 const Format = require("../Format")
+const ModelViewport = require("./ModelViewport")
 const Panel = require("./Panel")
 const Theme = require("../Theme")
 
@@ -18,6 +19,8 @@ export type UpgradeRow = {
 	MaxLevel: number,
 	-- Coins for the next level, or nil at the top level.
 	Cost: number?,
+	-- What the next level changes, such as "6.3 to 7.9 coins/s"; nil at the top.
+	Change: string?,
 }
 
 export type RobuxRow = {
@@ -27,6 +30,10 @@ export type RobuxRow = {
 	Price: number,
 	-- Why it can't be bought right now, such as "Owned"; nil when it can.
 	Reason: string?,
+	-- Shown as the picture; without one, a flat tile shows.
+	Model: Model?,
+	-- A small tag on the picture, such as "+6".
+	Badge: string?,
 }
 
 export type Props = {
@@ -39,7 +46,10 @@ export type Props = {
 	Viewport: () -> Vector2,
 }
 
-const ROW_HEIGHT = 92
+const ROW_HEIGHT = 96
+const PICTURE_SIZE = 76
+-- Left edge of a Robux row's text, past its picture.
+const PICTURE_TEXT_X = 100
 -- Robux rows sort after every coin upgrade.
 const ROBUX_ORDER = 100
 
@@ -62,8 +72,8 @@ local function row(props: Props, value: () -> UpgradeRow, order: number): Frame
 		create("UICorner")({ CornerRadius = UDim.new(0, 16) }),
 		create("TextLabel")({
 			Name = "UpgradeName",
-			Size = UDim2.new(1, -200, 0, 30),
-			Position = UDim2.fromOffset(16, 8),
+			Size = UDim2.new(1, -200, 0, 28),
+			Position = UDim2.fromOffset(16, 6),
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
 			TextSize = 24,
@@ -77,17 +87,32 @@ local function row(props: Props, value: () -> UpgradeRow, order: number): Frame
 		}),
 		create("TextLabel")({
 			Name = "Description",
-			Size = UDim2.new(1, -200, 0, 40),
-			Position = UDim2.fromOffset(16, 42),
+			Size = UDim2.new(1, -200, 0, 32),
+			Position = UDim2.fromOffset(16, 34),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 15,
+			TextSize = 14,
 			TextWrapped = true,
 			TextColor3 = Theme.Ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Text = function()
 				return value().Description
+			end,
+		}),
+		create("TextLabel")({
+			Name = "Change",
+			Size = UDim2.new(1, -200, 0, 22),
+			Position = UDim2.fromOffset(16, 68),
+			BackgroundTransparency = 1,
+			FontFace = Theme.Font,
+			TextSize = 17,
+			TextColor3 = Theme.GreenDark,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Text = function()
+				const change = value().Change
+				return if change then `Next: {change}` else ""
 			end,
 		}),
 		Button({
@@ -125,6 +150,43 @@ local function row(props: Props, value: () -> UpgradeRow, order: number): Frame
 	})
 end
 
+-- The product's picture on a Robux row, with its tag.
+local function picture(value: () -> RobuxRow): Frame
+	const product = value()
+	return create("Frame")({
+		Name = "Picture",
+		Size = UDim2.fromOffset(PICTURE_SIZE, PICTURE_SIZE),
+		Position = UDim2.fromOffset(12, (ROW_HEIGHT - PICTURE_SIZE) / 2),
+		BackgroundColor3 = Color3.fromRGB(226, 238, 252),
+
+		create("UICorner")({ CornerRadius = UDim.new(0, 14) }),
+		ModelViewport({
+			Model = product.Model,
+			FallbackColor = Theme.Robux,
+			GlowColor = Theme.Robux,
+			Size = UDim2.fromScale(1, 1),
+		}),
+		product.Badge and create("TextLabel")({
+			Name = "Badge",
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, 24),
+			Position = UDim2.new(1, -2, 1, -2),
+			AnchorPoint = Vector2.new(1, 1),
+			BackgroundColor3 = Theme.Robux,
+			FontFace = Theme.Font,
+			TextSize = 16,
+			TextColor3 = Color3.new(1, 1, 1),
+			Text = product.Badge,
+
+			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+			create("UIPadding")({
+				PaddingLeft = UDim.new(0, 8),
+				PaddingRight = UDim.new(0, 8),
+			}),
+		}),
+	})
+end
+
 local function robuxRow(props: Props, value: () -> RobuxRow, order: number): Frame
 	return create("Frame")({
 		Name = "RobuxRow",
@@ -136,8 +198,8 @@ local function robuxRow(props: Props, value: () -> RobuxRow, order: number): Fra
 		create("UIStroke")({ Color = Theme.Robux, Thickness = 2 }),
 		create("TextLabel")({
 			Name = "ProductName",
-			Size = UDim2.new(1, -200, 0, 30),
-			Position = UDim2.fromOffset(16, 8),
+			Size = UDim2.new(1, -(PICTURE_TEXT_X + 184), 0, 30),
+			Position = UDim2.fromOffset(PICTURE_TEXT_X, 8),
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
 			TextSize = 24,
@@ -150,11 +212,11 @@ local function robuxRow(props: Props, value: () -> RobuxRow, order: number): Fra
 		}),
 		create("TextLabel")({
 			Name = "Description",
-			Size = UDim2.new(1, -200, 0, 40),
-			Position = UDim2.fromOffset(16, 42),
+			Size = UDim2.new(1, -(PICTURE_TEXT_X + 184), 0, 48),
+			Position = UDim2.fromOffset(PICTURE_TEXT_X, 40),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 15,
+			TextSize = 14,
 			TextWrapped = true,
 			TextColor3 = Theme.Ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -163,6 +225,7 @@ local function robuxRow(props: Props, value: () -> RobuxRow, order: number): Fra
 				return value().Description
 			end,
 		}),
+		picture(value),
 		Button({
 			Name = "BuyRobux",
 			Text = function()

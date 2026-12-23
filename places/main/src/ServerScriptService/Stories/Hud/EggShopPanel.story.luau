@@ -14,6 +14,9 @@ const KittenTypes = require(
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
 )
+const KittenModels = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenModels"
+)
 
 const CONTROLS = {
 	Player = UILabs.Ordered(
@@ -29,6 +32,7 @@ const CONTROLS = {
 			-- The screen in UI units; small values show the phone fit.
 			Width = UILabs.Ordered(UILabs.Slider(1920, 640, 1920, 10), 1),
 			Height = UILabs.Ordered(UILabs.Slider(1080, 360, 1080, 10), 2),
+			ReducedMotion = UILabs.Ordered(false, 3),
 		}),
 		2
 	),
@@ -43,6 +47,7 @@ type StoryProps = {
 		Preview: {
 			Width: () -> number,
 			Height: () -> number,
+			ReducedMotion: () -> boolean,
 		},
 	},
 	target: Frame,
@@ -54,6 +59,24 @@ local function story(props: StoryProps)
 	for index = 1, #KittenCatalog.Rarities do
 		const tier: KittenTypes.Rarity = KittenCatalog.Rarities[index]
 		const egg = EggCatalog.getEgg(tier)
+		const groups = {}
+		for _, entry in egg.Odds do
+			const info = KittenCatalog.getRarityInfo(entry.Rarity)
+			const kittens = {}
+			for _, breed in KittenCatalog.getBreedsOfRarity(entry.Rarity) do
+				table.insert(kittens, {
+					Id = breed.Id,
+					Name = breed.DisplayName,
+					Model = KittenModels.get(breed.Id),
+				})
+			end
+			table.insert(groups, {
+				RarityName = info.DisplayName,
+				Color = info.Color,
+				Percent = math.round(entry.Chance * 100),
+				Kittens = kittens,
+			})
+		end
 		table.insert(eggs, {
 			Tier = tier :: string,
 			Name = egg.DisplayName,
@@ -61,12 +84,13 @@ local function story(props: StoryProps)
 			HatchSeconds = egg.HatchSeconds,
 			Color = KittenCatalog.getRarityInfo(tier).Color,
 			Model = EggTypes.Eggs:FindFirstChild(tier) :: Model?,
-			Odds = "85% Rare, 15% Epic",
+			Groups = groups,
 		})
 	end
 
 	return EggShopPanel({
 		Eggs = eggs,
+		ReducedMotion = controls.Preview.ReducedMotion(),
 		Coins = controls.Player.Coins,
 		IsBagFull = controls.Player.IsBagFull,
 		OnBuy = function(tier)
@@ -82,7 +106,7 @@ local function story(props: StoryProps)
 end
 
 return {
-	summary = "The egg shop, with each egg's price, hatch time, and odds.",
+	summary = "The egg shop: each egg's price and odds, and a page with every kitten it can hatch.",
 	vide = Vide,
 	controls = CONTROLS,
 	story = story,

@@ -16,6 +16,12 @@ function Module.number(value: number): string
 	return if whole < 0 then "-" .. trimmed else trimmed
 end
 
+-- Coins a second with one decimal, dropped when it is zero: 48 or 6.3.
+function Module.rate(value: number): string
+	const text = string.gsub(string.format("%.1f", value), "%.0$", "")
+	return text
+end
+
 -- A Robux price with the Robux symbol, which Roblox's fonts draw for U+E002.
 function Module.robux(price: number): string
 	return `\u{E002} {Module.number(price)}`
