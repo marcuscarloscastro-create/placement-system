@@ -13,7 +13,10 @@ local Module = {}
 
 function Module:Init()
 	CurrencyServerService:SetIncomeProvider(function(data)
-		return CafeRules.getIncomePerSecond(CafeServerService.getWorkingCuteness(data))
+		return CafeRules.getIncomePerSecond(
+			CafeServerService.getWorkingCuteness(data),
+			CafeServerService.getUpgrades(data).DecorMultiplier
+		)
 	end)
 end
 

@@ -26,8 +26,15 @@ const KittenTypes = require(
 const PlayerData = require("@game/ServerScriptService/Modules/Data/PlayerData")
 
 const STEP_INTERVAL = 0.25
--- Seats every new cafe opens with, until seat upgrades arrive.
+-- Seats a cafe opens with, before its owner's upgrades are read.
 const STARTING_SEATS = 4
+
+export type Upgrades = {
+	Seats: number,
+	PriceMultiplier: number,
+	-- Both multiply the cafe's income and how fast customers arrive.
+	DecorMultiplier: number,
+}
 
 type CafeState = CafeTypes.CafeState
 type KittenJob = KittenTypes.KittenJob
@@ -44,6 +51,22 @@ type OpenCafe = {
 local Module = setmetatable({}, CafeSharedService)
 
 const openCafes: { [number]: OpenCafe? } = {}
+
+local upgradeProvider: (PlayerData) -> Upgrades = function(_data)
+	return { Seats = STARTING_SEATS, PriceMultiplier = 1, DecorMultiplier = 1 }
+end
+
+--[[
+	Sets how a player's data turns into cafe upgrades. The game's upgrade
+	mediator provides it, so the cafe needn't know where upgrades live.
+]]
+function Module:SetUpgradeProvider(provider: (PlayerData) -> Upgrades)
+	upgradeProvider = provider
+end
+
+function Module.getUpgrades(data: PlayerData): Upgrades
+	return upgradeProvider(data)
+end
 
 function Module.countWorking(data: PlayerData): number
 	local count = 0
@@ -170,6 +193,8 @@ local function stepCafe(plotNumber: number, cafe: OpenCafe, now: number)
 	for _, cuteness in Module.getWorkingCuteness(data) do
 		totalCuteness += cuteness
 	end
+	const upgrades = upgradeProvider(data)
+	cafe.Simulation:SetUpgrades(upgrades.Seats, upgrades.PriceMultiplier, upgrades.DecorMultiplier)
 	const deliveries = cafe.Simulation:Step(now, getWorkers(data), totalCuteness)
 	for _, delivery in deliveries do
 		const paid = Module:DeliverOrder(cafe.Owner, delivery.KittenId, delivery.OrderPrice)

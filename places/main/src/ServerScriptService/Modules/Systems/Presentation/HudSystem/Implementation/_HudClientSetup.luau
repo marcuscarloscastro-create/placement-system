@@ -25,6 +25,8 @@ const OfflinePayPopup =
 	require("@game/ServerScriptService/Modules/Interface/Components/OfflinePayPopup")
 const Screen = require("@game/ServerScriptService/Modules/Interface/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Interface/Theme")
+const UpgradesPanel =
+	require("@game/ServerScriptService/Modules/Interface/Components/UpgradesPanel")
 
 const CafeClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeClientService"
@@ -61,6 +63,12 @@ const KittenTypes = require(
 const PlayerData = require("@game/ServerScriptService/Modules/Data/PlayerData")
 const PlotClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotClientService"
+)
+const UpgradeCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeCatalog"
+)
+const UpgradeNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/UpgradeSystem/SystemPackage/UpgradeNetwork"
 )
 
 const cleanup = Vide.cleanup
@@ -188,7 +196,30 @@ local function getIncomePerSecond(data: PlayerData?): number
 			table.insert(cuteness, KittenCatalog.getCuteness(kitten.BreedId))
 		end
 	end
-	return CafeRules.getIncomePerSecond(cuteness)
+	return CafeRules.getIncomePerSecond(
+		cuteness,
+		UpgradeCatalog.getDecorMultiplier(data.DecorLevel)
+	)
+end
+
+local function buildUpgradeRows(data: PlayerData?): { UpgradesPanel.UpgradeRow }
+	const rows = {}
+	if not data then
+		return rows
+	end
+	for _, id in UpgradeCatalog.Order do
+		const info = UpgradeCatalog.getUpgrade(id) :: UpgradeCatalog.UpgradeInfo
+		const level = info.GetLevel(data)
+		table.insert(rows, {
+			Id = id,
+			Name = info.DisplayName,
+			Description = info.Description,
+			Level = level,
+			MaxLevel = info.MaxLevel,
+			Cost = UpgradeCatalog.getCost(info, level),
+		})
+	end
+	return rows
 end
 
 const SHOP_EGGS: { EggShopPanel.EggCard } = {}
@@ -387,7 +418,7 @@ local function app(): ScreenGui
 
 		create("Frame")({
 			Name = "Rail",
-			Size = UDim2.fromOffset(110, 2 * Theme.PrimaryTarget + 10),
+			Size = UDim2.fromOffset(110, 3 * Theme.PrimaryTarget + 20),
 			Position = UDim2.new(1, -12, 0.45, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
 			BackgroundTransparency = 1,
@@ -398,6 +429,9 @@ local function app(): ScreenGui
 			end),
 			railButton("Bag", 2, function()
 				HudClientService:TogglePanel("Backpack")
+			end),
+			railButton("Upgrades", 3, function()
+				HudClientService:TogglePanel("Upgrades")
 			end),
 		}),
 
@@ -510,6 +544,24 @@ local function app(): ScreenGui
 					end,
 					OnBuy = function(tier)
 						invoke(EggNetwork.BuyEgg, tier)
+					end,
+					OnClose = function()
+						HudClientService:OpenPanel(nil)
+					end,
+					Viewport = Screen.viewport,
+				})
+			end,
+			Upgrades = function()
+				return UpgradesPanel({
+					Rows = function()
+						return buildUpgradeRows(data())
+					end,
+					Coins = function()
+						const current = data()
+						return if current then current.Coins else 0
+					end,
+					OnBuy = function(upgradeId)
+						invoke(UpgradeNetwork.BuyUpgrade, upgradeId)
 					end,
 					OnClose = function()
 						HudClientService:OpenPanel(nil)

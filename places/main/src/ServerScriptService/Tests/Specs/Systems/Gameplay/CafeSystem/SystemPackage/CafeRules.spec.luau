@@ -19,6 +19,12 @@ describe("CafeRules", function()
 		expect(income).toBe(row.Income)
 	end)
 
+	it("multiplies a cafe's income by its decor multiplier", function()
+		local income = CafeRules.getIncomePerSecond({ 1, 1 }, 1.5)
+
+		expect(income).toBe(10.5)
+	end)
+
 	it.each({
 		{ Case = "a Common kitten", Price = 20, Cuteness = 1, Tip = 1 },
 		{ Case = "a Legendary kitten", Price = 20, Cuteness = 16, Tip = 16 },

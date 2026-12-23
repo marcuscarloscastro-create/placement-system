@@ -6,12 +6,19 @@ const TIP_SHARE_PER_CUTENESS = 0.05
 
 local Module = {}
 
-function Module.getIncomePerSecond(cutenessOfWorkingKittens: { number }): number
+--[[
+	Coins a second: a base plus every working kitten's cuteness, times the
+	cafe's decor multiplier (1 when it has none).
+]]
+function Module.getIncomePerSecond(
+	cutenessOfWorkingKittens: { number },
+	decorMultiplier: number?
+): number
 	local income = BASE_INCOME_PER_SECOND
 	for _, cuteness in cutenessOfWorkingKittens do
 		income += cuteness
 	end
-	return income
+	return income * (decorMultiplier or 1)
 end
 
 -- Whole coins, rounded to the nearest.

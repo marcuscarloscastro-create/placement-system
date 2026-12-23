@@ -16,6 +16,11 @@ export type PlayerData = {
 	Eggs: { [string]: EggTypes.Egg? },
 	Kittens: { [string]: KittenTypes.Kitten? },
 	CafeSpotCount: number,
+	-- Cafe upgrade levels: seats customers can use, how well the decor draws
+	-- customers and pays, and how much an order costs.
+	SeatCount: number,
+	DecorLevel: number,
+	MenuLevel: number,
 	NextId: number,
 	-- Unix seconds when the player last left, or 0 before their first visit.
 	LastOnline: number,
@@ -35,6 +40,9 @@ function Module.new(): PlayerData
 		Eggs = {},
 		Kittens = {},
 		CafeSpotCount = 3,
+		SeatCount = 4,
+		DecorLevel = 1,
+		MenuLevel = 1,
 		NextId = 1,
 		LastOnline = 0,
 		HasStarted = false,
