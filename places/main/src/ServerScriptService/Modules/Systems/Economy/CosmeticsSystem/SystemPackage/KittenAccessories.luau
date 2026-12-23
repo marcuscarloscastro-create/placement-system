@@ -60,7 +60,16 @@ local function newPart(
 	material: Enum.Material?
 ): Part
 	const part = Instance.new("Part")
-	part.Shape = shape
+	-- A Ball part draws as a sphere as wide as its shortest side, so a stretched
+	-- one is a block wearing a sphere mesh.
+	if shape == Enum.PartType.Ball and (size.X ~= size.Y or size.Y ~= size.Z) then
+		part.Shape = Enum.PartType.Block
+		const mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
+	else
+		part.Shape = shape
+	end
 	part.Size = size
 	part.CFrame = frame.Pivot * offset
 	part.Color = color
@@ -275,7 +284,7 @@ end
 function builders.Wings(folder, frame, item)
 	const accent = item.Accent or item.Color
 	const back = frame.Body + Vector3.new(0, frame.BodySize.Y * 0.1, frame.BodySize.Z * 0.45)
-	const spread = frame.BodySize.X * 0.5
+	const spread = frame.BodySize.X * 0.4
 	for _, side in { -1, 1 } do
 		const root = back + Vector3.new(side * spread, 0, 0)
 		const tilt = CFrame.Angles(0, side * math.rad(-25), side * math.rad(-20))
@@ -284,7 +293,7 @@ function builders.Wings(folder, frame, item)
 			frame,
 			Enum.PartType.Ball,
 			Vector3.new(0.7, 0.14, 0.95),
-			CFrame.new(root + Vector3.new(side * 0.3, 0.3, 0.1)) * tilt,
+			CFrame.new(root + Vector3.new(side * 0.22, 0.3, 0.1)) * tilt,
 			item.Color,
 			Enum.Material.SmoothPlastic
 		)
@@ -293,7 +302,7 @@ function builders.Wings(folder, frame, item)
 			frame,
 			Enum.PartType.Ball,
 			Vector3.new(0.45, 0.12, 0.6),
-			CFrame.new(root + Vector3.new(side * 0.22, -0.2, 0.25)) * tilt,
+			CFrame.new(root + Vector3.new(side * 0.16, -0.2, 0.25)) * tilt,
 			accent,
 			Enum.Material.SmoothPlastic
 		)
