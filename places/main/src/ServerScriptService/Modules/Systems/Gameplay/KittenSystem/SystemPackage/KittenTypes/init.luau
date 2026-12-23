@@ -2,7 +2,7 @@
 
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "UltraLegendary"
 
-export type KittenJob = "Resting" | "Working"
+export type KittenJob = "Resting" | "Working" | "Following"
 
 export type Breed = {
 	Id: string,

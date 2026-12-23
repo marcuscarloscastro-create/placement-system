@@ -8,7 +8,7 @@ const ItemActionBar =
 
 const CONTROLS = {
 	Item = UILabs.Ordered(
-		UILabs.Choose({ "Resting kitten", "Working kitten", "Egg", "Nothing" }),
+		UILabs.Choose({ "Resting kitten", "Working kitten", "Following kitten", "Egg", "Nothing" }),
 		1
 	),
 	-- A full cafe disables "Put to work" and shows why.
@@ -45,14 +45,28 @@ local function story(props: StoryProps)
 			if item == "Egg" then
 				return "Walk to an empty cat house and press E."
 			end
-			return if item == "Working kitten" then "Working in your cafe." else "Resting at home."
+			if item == "Working kitten" then
+				return "Working in your cafe."
+			end
+			return if item == "Following kitten"
+				then "Following you around."
+				else "Resting at home."
 		end,
 		ActionText = function()
 			const item = controls.Item()
 			if item == "Resting kitten" then
 				return "Put to work"
 			end
+			if item == "Following kitten" then
+				return "Stop following"
+			end
 			return if item == "Working kitten" then "Rest" else nil
+		end,
+		SecondaryText = function()
+			return if controls.Item() == "Resting kitten" then "Follow me" else nil
+		end,
+		OnSecondary = function()
+			print("Follow pressed")
 		end,
 		DisabledReason = function()
 			return if controls.Item() == "Resting kitten" and controls.IsCafeFull()

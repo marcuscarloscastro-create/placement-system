@@ -38,6 +38,9 @@ const CafeNetwork = require(
 )
 const CafeRules =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/CafeSystem/SystemPackage/CafeRules")
+const CompanionNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/CompanionSystem/SystemPackage/CompanionNetwork"
+)
 const CosmeticCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticCatalog"
 )
@@ -129,6 +132,11 @@ local function rarityRank(rarity: Rarity): number
 	return table.find(KittenCatalog.Rarities, rarity) or 0
 end
 
+-- Working kittens list first, then the follower, then the resting ones.
+local function jobRank(job: KittenTypes.KittenJob): number
+	return if job == "Working" then 1 elseif job == "Following" then 2 else 3
+end
+
 local function buildItems(data: PlayerData?): { TileItem }
 	if not data then
 		return {}
@@ -153,13 +161,13 @@ local function buildItems(data: PlayerData?): { TileItem }
 				Name = breed.DisplayName,
 				BreedId = breed.Id,
 				Rarity = breed.Rarity,
-				IsWorking = kitten.Job == "Working",
+				Job = kitten.Job,
 			})
 		end
 	end
 	table.sort(kittens, function(a, b)
-		if a.IsWorking ~= b.IsWorking then
-			return a.IsWorking
+		if a.Job ~= b.Job then
+			return jobRank(a.Job) < jobRank(b.Job)
 		end
 		const rankA, rankB = rarityRank(a.Rarity), rarityRank(b.Rarity)
 		return if rankA ~= rankB then rankA > rankB else a.Id < b.Id
@@ -183,7 +191,7 @@ local function buildItems(data: PlayerData?): { TileItem }
 			Name = kitten.Name,
 			Color = KittenCatalog.getRarityInfo(kitten.Rarity).Color,
 			Model = KittenModels.get(kitten.BreedId),
-			Badge = if kitten.IsWorking then "Working" else nil,
+			Badge = if kitten.Job == "Resting" then nil else kitten.Job :: string,
 		})
 	end
 	return items
@@ -561,8 +569,10 @@ local function app(): ScreenGui
 						then "Walk to an empty cat house and tap Place egg."
 						else "Walk to an empty cat house and press E."
 				end
-				return if (current.Kitten :: any).Job == "Working"
+				const job = (current.Kitten :: any).Job
+				return if job == "Working"
 					then "Working in your cafe."
+					elseif job == "Following" then "Following you around."
 					else "Resting at home."
 			end,
 			ActionText = function()
@@ -570,7 +580,26 @@ local function app(): ScreenGui
 				if not current or not current.Kitten then
 					return nil
 				end
-				return if current.Kitten.Job == "Working" then "Rest" else "Put to work"
+				const job = current.Kitten.Job
+				return if job == "Working"
+					then "Rest"
+					elseif job == "Following" then "Stop following"
+					else "Put to work"
+			end,
+			SecondaryText = function()
+				const current = selected()
+				return if current
+						and current.Kitten
+						and current.Kitten.Job == "Resting"
+					then "Follow me"
+					else nil
+			end,
+			OnSecondary = function()
+				const current = selected()
+				const kitten = current and current.Kitten
+				if kitten then
+					invoke(CompanionNetwork.FollowKitten, kitten.Id)
+				end
 			end,
 			DisabledReason = function()
 				const current = selected()
@@ -578,7 +607,7 @@ local function app(): ScreenGui
 				if not current or not current.Kitten or not owner then
 					return nil
 				end
-				if current.Kitten.Job == "Working" then
+				if current.Kitten.Job ~= "Resting" then
 					return nil
 				end
 				const working = countWorking(owner)
@@ -594,6 +623,8 @@ local function app(): ScreenGui
 				end
 				if kitten.Job == "Working" then
 					invoke(CafeNetwork.UnassignKitten, kitten.Id)
+				elseif kitten.Job == "Following" then
+					invoke(CompanionNetwork.UnfollowKitten, kitten.Id)
 				else
 					invoke(CafeNetwork.AssignKitten, kitten.Id)
 				end

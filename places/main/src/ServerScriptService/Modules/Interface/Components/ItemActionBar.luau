@@ -18,19 +18,40 @@ export type Props = {
 	-- Why the action can't run now, or nil when it can.
 	DisabledReason: () -> string?,
 	OnAction: () -> (),
+	-- A second button beside the first, or nil for none. It is never disabled.
+	SecondaryText: (() -> string?)?,
+	OnSecondary: (() -> ())?,
 	Position: (UDim2 | () -> UDim2)?,
 	AnchorPoint: Vector2?,
 }
 
+const BUTTON_WIDTH = 150
+const BUTTON_GAP = 8
+const BASE_WIDTH = 420
+
 return function(props: Props): Frame
+	local function hasSecondary(): boolean
+		const secondaryText = props.SecondaryText
+		return secondaryText ~= nil and secondaryText() ~= nil
+	end
+
 	-- The text takes the button's room when there is no button.
 	local function textInset(): number
-		return if props.ActionText() then -170 else -8
+		local inset = if props.ActionText() then -170 else -8
+		if hasSecondary() then
+			inset -= BUTTON_WIDTH + BUTTON_GAP
+		end
+		return inset
 	end
 
 	return create("Frame")({
 		Name = "ItemActionBar",
-		Size = UDim2.fromOffset(420, 64),
+		Size = function()
+			return UDim2.fromOffset(
+				BASE_WIDTH + if hasSecondary() then BUTTON_WIDTH + BUTTON_GAP else 0,
+				64
+			)
+		end,
 		Position = props.Position,
 		AnchorPoint = props.AnchorPoint,
 		BackgroundColor3 = Theme.Paper,
@@ -95,6 +116,25 @@ return function(props: Props): Frame
 					return props.DisabledReason() ~= nil
 				end,
 				OnActivate = props.OnAction,
+			})
+		end),
+		show(hasSecondary, function()
+			return Button({
+				Name = "Secondary",
+				Text = function()
+					const secondaryText = props.SecondaryText
+					return if secondaryText then secondaryText() or "" else ""
+				end,
+				Size = UDim2.fromOffset(BUTTON_WIDTH, 48),
+				Position = UDim2.new(1, -(BUTTON_WIDTH + BUTTON_GAP), 0.5, 0),
+				AnchorPoint = Vector2.new(1, 0.5),
+				TextSize = 22,
+				Color = Theme.Green,
+				OnActivate = function()
+					if props.OnSecondary then
+						props.OnSecondary()
+					end
+				end,
 			})
 		end),
 	})
