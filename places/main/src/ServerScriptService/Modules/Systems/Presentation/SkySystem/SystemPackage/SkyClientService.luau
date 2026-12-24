@@ -93,7 +93,7 @@ local function makeSnow(): ParticleEmitter
 	emitter.Name = "Snow"
 	emitter.Color = ColorSequence.new(Color3.new(1, 1, 1))
 	emitter.Transparency = NumberSequence.new(0.1)
-	emitter.Size = NumberSequence.new(0.5)
+	emitter.Size = NumberSequence.new(0.4)
 	emitter.Lifetime = NumberRange.new(4.5, 6)
 	emitter.Speed = NumberRange.new(5, 8)
 	emitter.EmissionDirection = Enum.NormalId.Bottom
@@ -101,7 +101,7 @@ local function makeSnow(): ParticleEmitter
 	emitter.Acceleration = Vector3.new(1.5, 0, 0.8)
 	emitter.Rotation = NumberRange.new(0, 360)
 	emitter.RotSpeed = NumberRange.new(-60, 60)
-	emitter.LightEmission = 0.3
+	emitter.LightEmission = 0.1
 	emitter.Rate = 0
 	return emitter
 end
