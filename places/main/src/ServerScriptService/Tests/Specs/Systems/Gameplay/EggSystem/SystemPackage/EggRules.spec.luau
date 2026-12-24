@@ -8,7 +8,35 @@ const it = JestGlobals.it
 const EggRules =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggRules")
 
+type SaleRow = { Case: string, Tier: string, Event: string?, OnSale: boolean }
+
+const SALE_ROWS: { SaleRow } = {
+	{ Case = "a normal egg", Tier = "Rare", Event = nil, OnSale = true },
+	{
+		Case = "the Snowflake egg with no event on",
+		Tier = "Snowflake",
+		Event = nil,
+		OnSale = false,
+	},
+	{
+		Case = "the Snowflake egg during another event",
+		Tier = "Snowflake",
+		Event = "SpringBloom",
+		OnSale = false,
+	},
+	{
+		Case = "the Snowflake egg during Snow Day",
+		Tier = "Snowflake",
+		Event = "SnowDay",
+		OnSale = true,
+	},
+}
+
 describe("EggRules", function()
+	it.each(SALE_ROWS)("is $OnSale for $Case", function(row: SaleRow)
+		expect(EggRules.isForSale(row.Tier :: any, row.Event)).toBe(row.OnSale)
+	end)
+
 	it.each({
 		{ Case = "Common egg", Tier = "Common", IsStarter = false, Seconds = 30 },
 		{ Case = "Rare egg", Tier = "Rare", IsStarter = false, Seconds = 120 },

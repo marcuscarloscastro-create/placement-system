@@ -8,6 +8,7 @@ const KittenTypes = require(
 
 type Egg = EggTypes.Egg
 type PlacedEgg = EggTypes.PlacedEgg
+type EggTier = EggTypes.EggTier
 type Rarity = KittenTypes.Rarity
 
 local Module = {}
@@ -58,10 +59,19 @@ function Module.applyCare(placed: PlacedEgg): PlacedEgg
 end
 
 --[[
+	Whether an egg is on sale: a limited egg only while its own event is on,
+	given the id of the event that is on now, or nil when none is.
+]]
+function Module.isForSale(tier: EggTier, activeEventId: string?): boolean
+	const eventId = EggCatalog.getEgg(tier).EventId
+	return eventId == nil or eventId == activeEventId
+end
+
+--[[
 	Maps a roll in [0, 1) to the rarity an egg hatches, walking its odds from
 	the lowest rarity up.
 ]]
-function Module.rollRarity(eggTier: Rarity, roll: number): Rarity
+function Module.rollRarity(eggTier: EggTier, roll: number): Rarity
 	const odds = EggCatalog.getEgg(eggTier).Odds
 	local total = 0
 	for _, entry in odds do

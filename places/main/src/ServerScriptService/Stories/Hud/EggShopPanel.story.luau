@@ -6,6 +6,8 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const EggCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggCatalog")
 const EggShopPanel = require("@game/ServerScriptService/Modules/Interface/Components/EggShopPanel")
+const EggModels =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggModels")
 const EggTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
 const KittenTypes = require(
@@ -19,13 +21,21 @@ const KittenModels = require(
 )
 
 const CONTROLS = {
+	Shop = UILabs.Ordered(
+		UILabs.ControlGroup({
+			-- Changing either starts the story over.
+			ShowLimitedEgg = UILabs.Ordered(true, 1),
+			DaysLeft = UILabs.Ordered(UILabs.Slider(5, 1, 14, 1), 2),
+		}),
+		1
+	),
 	Player = UILabs.Ordered(
 		UILabs.ControlGroup({
 			-- Below an egg's price, its Buy button shows how much is missing.
 			Coins = UILabs.Ordered(UILabs.Slider(2000, 0, 120000, 100), 1),
 			IsBagFull = UILabs.Ordered(false, 2),
 		}),
-		1
+		2
 	),
 	Preview = UILabs.Ordered(
 		UILabs.ControlGroup({
@@ -34,12 +44,16 @@ const CONTROLS = {
 			Height = UILabs.Ordered(UILabs.Slider(1080, 360, 1080, 10), 2),
 			ReducedMotion = UILabs.Ordered(false, 3),
 		}),
-		2
+		3
 	),
 }
 
 type StoryProps = {
 	controls: {
+		Shop: {
+			ShowLimitedEgg: () -> boolean,
+			DaysLeft: () -> number,
+		},
 		Player: {
 			Coins: () -> number,
 			IsBagFull: () -> boolean,
@@ -55,9 +69,7 @@ type StoryProps = {
 
 local function story(props: StoryProps)
 	const controls = props.controls
-	const eggs = {}
-	for index = 1, #KittenCatalog.Rarities do
-		const tier: KittenTypes.Rarity = KittenCatalog.Rarities[index]
+	local function card(tier: EggTypes.EggTier, limited: string?): EggShopPanel.EggCard
 		const egg = EggCatalog.getEgg(tier)
 		const groups = {}
 		for _, entry in egg.Odds do
@@ -77,15 +89,29 @@ local function story(props: StoryProps)
 				Kittens = kittens,
 			})
 		end
-		table.insert(eggs, {
+		return {
 			Tier = tier :: string,
 			Name = egg.DisplayName,
 			Price = egg.Price,
 			HatchSeconds = egg.HatchSeconds,
-			Color = KittenCatalog.getRarityInfo(tier).Color,
-			Model = EggTypes.Eggs:FindFirstChild(tier) :: Model?,
+			Color = KittenCatalog.getRarityInfo(EggCatalog.getLook(tier)).Color,
+			Model = EggModels.get(tier),
 			Groups = groups,
-		})
+			Limited = limited,
+		}
+	end
+
+	const eggs: { EggShopPanel.EggCard } = {}
+	if controls.Shop.ShowLimitedEgg() then
+		const days = controls.Shop.DaysLeft()
+		table.insert(
+			eggs,
+			card("Snowflake", `Limited\n{days} {if days == 1 then "day" else "days"} left`)
+		)
+	end
+	for index = 1, #KittenCatalog.Rarities do
+		const tier: KittenTypes.Rarity = KittenCatalog.Rarities[index]
+		table.insert(eggs, card(tier, nil))
 	end
 
 	return EggShopPanel({

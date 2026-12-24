@@ -76,10 +76,17 @@ const DataClientService = require(
 )
 const EggCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggCatalog")
+const EggModels =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggModels")
 const EggNetwork =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggNetwork")
+const EggRules =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggRules")
 const EggTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
+const EventCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Progression/EventSystem/SystemPackage/EventCatalog"
+)
 const EventGoalCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Progression/EventSystem/SystemPackage/EventGoalCatalog"
 )
@@ -208,6 +215,7 @@ const SLOT_KEYS = {
 }
 
 type PlayerData = PlayerData.PlayerData
+type EggTier = EggTypes.EggTier
 type Rarity = KittenTypes.Rarity
 type TileItem = ItemTile.TileItem
 type OfflinePay = { Coins: number, SecondsAway: number }
@@ -237,12 +245,16 @@ local function buildItems(data: PlayerData?): { TileItem }
 	const eggs = {}
 	for id, egg in data.Eggs do
 		if egg then
-			table.insert(eggs, { Id = id, Rarity = egg.Tier })
+			table.insert(eggs, { Id = id, Tier = egg.Tier })
 		end
 	end
 	table.sort(eggs, function(a, b)
-		const rankA, rankB = rarityRank(a.Rarity), rarityRank(b.Rarity)
-		return if rankA ~= rankB then rankA > rankB else a.Id < b.Id
+		const rankA = rarityRank(EggCatalog.getLook(a.Tier))
+		const rankB = rarityRank(EggCatalog.getLook(b.Tier))
+		if rankA ~= rankB then
+			return rankA > rankB
+		end
+		return if a.Tier ~= b.Tier then a.Tier < b.Tier else a.Id < b.Id
 	end)
 
 	const kittens = {}
@@ -269,13 +281,13 @@ local function buildItems(data: PlayerData?): { TileItem }
 
 	const items: { TileItem } = {}
 	for _, egg in eggs do
-		const info = KittenCatalog.getRarityInfo(egg.Rarity)
+		const info = KittenCatalog.getRarityInfo(EggCatalog.getLook(egg.Tier))
 		table.insert(items, {
 			Id = egg.Id,
 			Kind = "Egg",
-			Name = info.DisplayName,
+			Name = EggCatalog.getEgg(egg.Tier).TileName or info.DisplayName,
 			Color = info.Color,
-			Model = EggTypes.Eggs:FindFirstChild(egg.Rarity) :: Model?,
+			Model = EggModels.get(egg.Tier),
 		})
 	end
 	for _, kitten in kittens do
@@ -424,10 +436,14 @@ local function buildRobuxRows(data: PlayerData?): { UpgradesPanel.RobuxRow }
 	}
 end
 
-const SHOP_EGGS: { EggShopPanel.EggCard } = {}
-for index = 1, #KittenCatalog.Rarities do
-	const tier: Rarity = KittenCatalog.Rarities[index]
-	const egg = EggCatalog.getEgg(tier)
+-- Every egg's card, with its odds. A limited egg's is tagged when it is shown.
+const SHOP_CARDS: { [string]: EggShopPanel.EggCard } = {}
+const NORMAL_TIERS: { EggTier } = {}
+const LIMITED_TIERS: { EggTier } = {}
+for eggKey, egg in EggCatalog.Eggs do
+	-- luau-lsp types the key of a generic for over a literal-keyed table as string.
+	const tier: EggTier = eggKey :: EggTier
+	table.insert(if egg.EventId then LIMITED_TIERS else NORMAL_TIERS, tier)
 	const groups = {}
 	for _, entry in egg.Odds do
 		const info = KittenCatalog.getRarityInfo(entry.Rarity)
@@ -442,14 +458,36 @@ for index = 1, #KittenCatalog.Rarities do
 			Kittens = kittens,
 		})
 	end
-	table.insert(SHOP_EGGS, {
+	SHOP_CARDS[tier] = {
 		Tier = tier :: string,
 		Name = egg.DisplayName,
 		Price = egg.Price,
 		HatchSeconds = egg.HatchSeconds,
-		Color = KittenCatalog.getRarityInfo(tier).Color,
+		Color = KittenCatalog.getRarityInfo(EggCatalog.getLook(tier)).Color,
 		Groups = groups,
-	})
+	}
+end
+table.sort(NORMAL_TIERS, function(a, b)
+	return rarityRank(EggCatalog.getLook(a :: EggTier))
+		< rarityRank(EggCatalog.getLook(b :: EggTier))
+end)
+table.sort(LIMITED_TIERS)
+
+-- The cards on sale now, limited eggs first. `event` is the event that is on.
+local function shopCards(event: EventCatalog.Event?, time: number): { EggShopPanel.EggCard }
+	const cards = {}
+	for _, tier in LIMITED_TIERS do
+		if EggRules.isForSale(tier :: EggTier, if event then event.Id else nil) and event then
+			const card = table.clone(SHOP_CARDS[tier])
+			const days = EventRules.daysLeft(event, time)
+			card.Limited = `Limited\n{days} {if days == 1 then "day" else "days"} left`
+			table.insert(cards, card)
+		end
+	end
+	for _, tier in NORMAL_TIERS do
+		table.insert(cards, SHOP_CARDS[tier])
+	end
+	return cards
 end
 
 local function rewardText(reward: EventGoalCatalog.Reward): string
@@ -583,7 +621,7 @@ local function withModels(cards: { EggShopPanel.EggCard }): { EggShopPanel.EggCa
 	const withModel = {}
 	for _, card in cards do
 		const copy = table.clone(card)
-		copy.Model = EggTypes.Eggs:FindFirstChild(card.Tier) :: Model?
+		copy.Model = EggModels.get(card.Tier :: EggTier)
 		const groups = {}
 		for _, group in card.Groups do
 			const groupCopy = table.clone(group)
@@ -633,14 +671,14 @@ end
 -- The tile for an item in a trade, built from what the server sent.
 local function toTradeTile(view: TradeTypes.ItemView): TileItem
 	if view.Kind == "Egg" then
-		const tier: Rarity = view.Tier or "Common"
-		const info = KittenCatalog.getRarityInfo(tier)
+		const tier: EggTier = view.Tier or "Common"
+		const info = KittenCatalog.getRarityInfo(EggCatalog.getLook(tier))
 		return {
 			Id = view.Id,
 			Kind = "Egg",
-			Name = info.DisplayName,
+			Name = EggCatalog.getEgg(tier).TileName or info.DisplayName,
 			Color = info.Color,
-			Model = EggTypes.Eggs:FindFirstChild(tier) :: Model?,
+			Model = EggModels.get(tier),
 		}
 	end
 	const breedId = view.BreedId or ""
@@ -1637,7 +1675,7 @@ local function app(): ScreenGui
 		switch(openPanel)({
 			Shop = function()
 				return EggShopPanel({
-					Eggs = withModels(SHOP_EGGS),
+					Eggs = withModels(shopCards(EventRules.activeEvent(now()), now())),
 					Coins = function()
 						const current = data()
 						return if current then current.Coins else 0

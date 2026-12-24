@@ -7,8 +7,8 @@ const it = JestGlobals.it
 
 const EggCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggCatalog")
-const EggTypes =
-	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
+const EggModels =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggModels")
 
 describe("EggCatalog", function()
 	it("gives every egg odds that add up to 1", function()
@@ -31,7 +31,7 @@ describe("EggCatalog", function()
 		const missing = {}
 
 		for tier in EggCatalog.Eggs do
-			if not EggTypes.Eggs:FindFirstChild(tier) then
+			if not EggModels.get(tier :: any) then
 				table.insert(missing, tier)
 			end
 		end
