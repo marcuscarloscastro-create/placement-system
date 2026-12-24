@@ -16,6 +16,7 @@ const Format = require("../Format")
 const FurEditor = require("./FurEditor")
 const KittenPreview = require("./KittenPreview")
 const Panel = require("./Panel")
+const Screen = require("../Screen")
 const Theme = require("../Theme")
 
 const create = Vide.create
@@ -95,7 +96,17 @@ export type Props = {
 }
 
 const ROW_HEIGHT = 84
+-- Rows on a short screen: the reason an item can't be used moves up beside
+-- its name, so the row needs no room under the button.
+const COMPACT_ROW_HEIGHT = 68
 const TAB_HEIGHT = 48
+-- On a short screen the tabs sit in the title row, right of the title and
+-- left of the close button.
+const HEADER_TABS_X = 180
+const HEADER_TABS_RIGHT = 64
+-- The title row has room for the tabs only while each can hold its name; with
+-- larger text the window is narrower, and the tabs stay in the body.
+const MIN_HEADER_TABS_WIDTH = 420
 const NOTE_HEIGHT = 24
 const PREVIEW_WIDTH = 240
 -- On a short screen the preview column slims down so the list keeps its room.
@@ -105,6 +116,8 @@ const SHORT_PREVIEW_WIDTH = 150
 const NARROW_WINDOW = 560
 const NARROW_PREVIEW_HEIGHT = 170
 const WINDOW_MARGIN = 24
+-- Room Panel keeps between its window and the screen's edge.
+const PANEL_MARGIN = 8
 const PREFERRED_SIZE = Vector2.new(780, 640)
 const GAP = 8
 
@@ -141,12 +154,15 @@ local function row(
 	value: () -> Row,
 	order: number,
 	previewed: () -> string?,
-	onPreview: (itemId: string) -> ()
+	onPreview: (itemId: string) -> (),
+	isCompact: () -> boolean
 ): Frame
 	return create("Frame")({
 		Name = "Row",
 		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, ROW_HEIGHT),
+		Size = function()
+			return UDim2.new(1, 0, 0, if isCompact() then COMPACT_ROW_HEIGHT else ROW_HEIGHT)
+		end,
 		BackgroundColor3 = Theme.PaperShade,
 
 		create("UICorner")({ CornerRadius = UDim.new(0, 16) }),
@@ -183,7 +199,9 @@ local function row(
 		create("TextLabel")({
 			Name = "ItemName",
 			Size = UDim2.new(1, -240, 0, 28),
-			Position = UDim2.fromOffset(72, 12),
+			Position = function()
+				return UDim2.fromOffset(72, if isCompact() then 8 else 12)
+			end,
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
 			TextSize = 22,
@@ -197,14 +215,21 @@ local function row(
 		create("TextLabel")({
 			Name = "Slot",
 			Size = UDim2.new(1, -240, 0, 20),
-			Position = UDim2.fromOffset(72, 40),
+			Position = function()
+				return UDim2.fromOffset(72, if isCompact() then 38 else 40)
+			end,
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
 			TextSize = 16,
 			TextColor3 = Theme.PinkText,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = function()
 				const current = value()
+				const reason = if isCompact() then actionReason(props, current) else nil
+				if reason then
+					return reason
+				end
 				return if current.State == "Worn" then `{current.Slot} · On` else current.Slot
 			end,
 		}),
@@ -216,8 +241,15 @@ local function row(
 			Color = function()
 				return actionColor(value())
 			end,
-			Size = UDim2.fromOffset(140, Theme.PrimaryTarget - 8),
-			Position = UDim2.new(1, -12, 0, 8),
+			Size = function()
+				return UDim2.fromOffset(
+					140,
+					if isCompact() then Theme.MinimumTarget else Theme.PrimaryTarget - 8
+				)
+			end,
+			Position = function()
+				return UDim2.new(1, -12, 0, if isCompact() then 12 else 8)
+			end,
 			AnchorPoint = Vector2.new(1, 0),
 			IsDisabled = function()
 				return actionReason(props, value()) ~= nil
@@ -242,6 +274,9 @@ local function row(
 		}),
 		create("TextLabel")({
 			Name = "Reason",
+			Visible = function()
+				return not isCompact()
+			end,
 			Size = UDim2.fromOffset(150, 20),
 			Position = UDim2.new(1, -12, 1, -6),
 			AnchorPoint = Vector2.new(1, 1),
@@ -261,7 +296,8 @@ local function tab(
 	count: () -> number,
 	order: number,
 	isSelected: () -> boolean,
-	onActivate: () -> ()
+	onActivate: () -> (),
+	height: number
 ): TextButton
 	return Button({
 		Name = text,
@@ -272,7 +308,7 @@ local function tab(
 			return if count() > 3 then 20 else 24
 		end,
 		Size = function()
-			return UDim2.new(1 / count(), -7, 0, TAB_HEIGHT)
+			return UDim2.new(1 / count(), -7, 0, height)
 		end,
 		Color = function()
 			return if isSelected() then Theme.Pink else Theme.Disabled
@@ -360,12 +396,88 @@ return function(props: Props): Frame
 	const isShort = derive(function(): boolean
 		return props.Viewport().Y < SHORT_WINDOW
 	end)
+	-- The window's width in UI units, as Panel sizes it.
+	const windowWidth = derive(function(): number
+		return math.min(
+			PREFERRED_SIZE.X,
+			props.Viewport().X - PANEL_MARGIN * 2 / Screen.textScale()
+		)
+	end)
+	const hasHeaderTabs = derive(function(): boolean
+		return isShort()
+			and windowWidth() - HEADER_TABS_X - HEADER_TABS_RIGHT >= MIN_HEADER_TABS_WIDTH
+	end)
+	const hasBodyTabs = derive(function(): boolean
+		return not hasHeaderTabs()
+	end)
+	-- On a screen both narrow and short, which is a phone with large text, the
+	-- preview and the note would leave no room for the list, so they go.
+	const isCramped = derive(function(): boolean
+		return isNarrow() and isShort()
+	end)
+	const hasPreview = derive(function(): boolean
+		return not isCramped()
+	end)
+	-- The note and the gap under it.
+	const noteSpace = derive(function(): number
+		return if isCramped() then 0 else NOTE_HEIGHT + GAP
+	end)
 	const previewWidth = derive(function(): number
 		return if isShort() then SHORT_PREVIEW_WIDTH else PREVIEW_WIDTH
 	end)
 
+	-- The tabs sit above the note, or in the title row on a short screen.
+	local function buildTabs(size: UDim2, position: UDim2?, height: number): Frame
+		return create("Frame")({
+			Name = "Tabs",
+			LayoutOrder = 1,
+			Size = size,
+			Position = position,
+			BackgroundTransparency = 1,
+
+			create("UIListLayout")({
+				Padding = UDim.new(0, 10),
+				FillDirection = Enum.FillDirection.Horizontal,
+			}),
+			show(hasEvent, function()
+				const current = event()
+				return tab(if current then current.Name else "", tabCount, 0, function()
+					return currentTab() == "Event"
+				end, function()
+					currentTab("Event")
+					const opened = event()
+					if opened then
+						props.OnEventTabOpened(opened.Id)
+					end
+				end, height)
+			end),
+			tab("Kitten", tabCount, 1, function()
+				return currentTab() == "Kitten"
+			end, function()
+				currentTab("Kitten")
+			end, height),
+			tab("Cafe", tabCount, 2, function()
+				return currentTab() == "Cafe"
+			end, function()
+				currentTab("Cafe")
+			end, height),
+			tab("Fur", tabCount, 3, function()
+				return currentTab() == "Fur"
+			end, function()
+				currentTab("Fur")
+			end, height),
+		})
+	end
+
 	return Panel({
 		Title = "Wardrobe",
+		HeaderContent = show(hasHeaderTabs, function()
+			return buildTabs(
+				UDim2.new(1, -(HEADER_TABS_X + HEADER_TABS_RIGHT), 0, Theme.MinimumTarget),
+				UDim2.fromOffset(HEADER_TABS_X, 8),
+				Theme.MinimumTarget
+			)
+		end),
 		PreferredSize = PREFERRED_SIZE,
 		Viewport = props.Viewport,
 		OnClose = props.OnClose,
@@ -378,47 +490,13 @@ return function(props: Props): Frame
 				Padding = UDim.new(0, GAP),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
-			create("Frame")({
-				Name = "Tabs",
-				LayoutOrder = 1,
-				Size = UDim2.new(1, 0, 0, TAB_HEIGHT),
-				BackgroundTransparency = 1,
-
-				create("UIListLayout")({
-					Padding = UDim.new(0, 10),
-					FillDirection = Enum.FillDirection.Horizontal,
-				}),
-				show(hasEvent, function()
-					const current = event()
-					return tab(if current then current.Name else "", tabCount, 0, function()
-						return currentTab() == "Event"
-					end, function()
-						currentTab("Event")
-						const opened = event()
-						if opened then
-							props.OnEventTabOpened(opened.Id)
-						end
-					end)
-				end),
-				tab("Kitten", tabCount, 1, function()
-					return currentTab() == "Kitten"
-				end, function()
-					currentTab("Kitten")
-				end),
-				tab("Cafe", tabCount, 2, function()
-					return currentTab() == "Cafe"
-				end, function()
-					currentTab("Cafe")
-				end),
-				tab("Fur", tabCount, 3, function()
-					return currentTab() == "Fur"
-				end, function()
-					currentTab("Fur")
-				end),
-			}),
+			show(hasBodyTabs, function()
+				return buildTabs(UDim2.new(1, 0, 0, TAB_HEIGHT), nil, TAB_HEIGHT)
+			end),
 			create("TextLabel")({
 				Name = "Note",
 				LayoutOrder = 2,
+				Visible = hasPreview,
 				Size = UDim2.new(1, 0, 0, NOTE_HEIGHT),
 				BackgroundTransparency = 1,
 				FontFace = Theme.BodyFont,
@@ -455,7 +533,15 @@ return function(props: Props): Frame
 			create("Frame")({
 				Name = "Body",
 				LayoutOrder = 3,
-				Size = UDim2.new(1, 0, 1, -(TAB_HEIGHT + NOTE_HEIGHT + GAP * 2)),
+				Size = function()
+					-- The tabs take a row of the body unless they are in the title.
+					return UDim2.new(
+						1,
+						0,
+						1,
+						-(noteSpace() + if hasHeaderTabs() then 0 else TAB_HEIGHT + GAP)
+					)
+				end,
 				BackgroundTransparency = 1,
 
 				create("UIListLayout")({
@@ -470,9 +556,15 @@ return function(props: Props): Frame
 				create("Frame")({
 					Name = "Preview",
 					LayoutOrder = 1,
+					Visible = hasPreview,
 					Size = function()
 						return if isNarrow()
-							then UDim2.new(1, 0, 0, NARROW_PREVIEW_HEIGHT)
+							then UDim2.new(
+								1,
+								0,
+								0,
+								if hasPreview() then NARROW_PREVIEW_HEIGHT else 0
+							)
 							else UDim2.new(0, previewWidth(), 1, 0)
 					end,
 					BackgroundTransparency = 1,
@@ -508,7 +600,12 @@ return function(props: Props): Frame
 					LayoutOrder = 2,
 					Size = function()
 						return if isNarrow()
-							then UDim2.new(1, 0, 1, -(NARROW_PREVIEW_HEIGHT + GAP))
+							then UDim2.new(
+								1,
+								0,
+								1,
+								-(if hasPreview() then NARROW_PREVIEW_HEIGHT + GAP else 0)
+							)
 							else UDim2.new(1, -(previewWidth() + GAP), 1, 0)
 					end,
 					BackgroundTransparency = 1,
@@ -531,6 +628,7 @@ return function(props: Props): Frame
 					show(hasGoal, function()
 						return EventGoalStrip({
 							LayoutOrder = 0,
+							Compact = isShort,
 							Goal = function()
 								return props.Goal() :: EventGoalStrip.Goal
 							end,
@@ -553,7 +651,7 @@ return function(props: Props): Frame
 					indexes(visibleRows, function(value, key)
 						return row(props, value, key, previewedId, function(itemId)
 							previewedId(itemId)
-						end)
+						end, isShort)
 					end),
 					indexes(furEditors, function(name, kittenId)
 						return FurEditor({
