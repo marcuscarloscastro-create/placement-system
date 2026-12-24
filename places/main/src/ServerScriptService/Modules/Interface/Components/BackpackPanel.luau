@@ -9,6 +9,7 @@ const Panel = require("./Panel")
 const Theme = require("../Theme")
 
 const create = Vide.create
+const derive = Vide.derive
 const indexes = Vide.indexes
 const show = Vide.show
 
@@ -31,11 +32,19 @@ export type Props = {
 const TILE_SIZE = 84
 const FOOTER_HEIGHT = 64
 const HEADER_HEIGHT = 30
+-- A viewport shorter than this gets smaller tiles and a slimmer footer, so a
+-- phone held sideways shows more of the list.
+const SHORT_VIEWPORT = 500
+const SHORT_TILE_SIZE = 72
+const SHORT_FOOTER_HEIGHT = 52
+const SHORT_HEADER_HEIGHT = 26
 
-local function sectionHeader(section: () -> BackpackSections.Section): Frame
+local function sectionHeader(section: () -> BackpackSections.Section, isShort: () -> boolean): Frame
 	return create("Frame")({
 		Name = "Header",
-		Size = UDim2.new(1, 0, 0, HEADER_HEIGHT),
+		Size = function()
+			return UDim2.new(1, 0, 0, if isShort() then SHORT_HEADER_HEIGHT else HEADER_HEIGHT)
+		end,
 		BackgroundColor3 = function()
 			return section().Color
 		end,
@@ -48,7 +57,9 @@ local function sectionHeader(section: () -> BackpackSections.Section): Frame
 			Position = UDim2.fromOffset(10, 0),
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
-			TextSize = 20,
+			TextSize = function()
+				return if isShort() then 18 else 20
+			end,
 			TextColor3 = Theme.Ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = function()
@@ -59,7 +70,12 @@ local function sectionHeader(section: () -> BackpackSections.Section): Frame
 	})
 end
 
-local function section(props: Props, value: () -> BackpackSections.Section, order: number): Frame
+local function section(
+	props: Props,
+	isShort: () -> boolean,
+	value: () -> BackpackSections.Section,
+	order: number
+): Frame
 	return create("Frame")({
 		Name = "Section",
 		Size = UDim2.fromScale(1, 0),
@@ -71,7 +87,7 @@ local function section(props: Props, value: () -> BackpackSections.Section, orde
 			Padding = UDim.new(0, 6),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
-		sectionHeader(value),
+		sectionHeader(value, isShort),
 		create("Frame")({
 			Name = "Tiles",
 			Size = UDim2.fromScale(1, 0),
@@ -80,8 +96,14 @@ local function section(props: Props, value: () -> BackpackSections.Section, orde
 			LayoutOrder = 2,
 
 			create("UIGridLayout")({
-				CellSize = UDim2.fromOffset(TILE_SIZE, TILE_SIZE),
-				CellPadding = UDim2.fromOffset(8, 8),
+				CellSize = function()
+					const size = if isShort() then SHORT_TILE_SIZE else TILE_SIZE
+					return UDim2.fromOffset(size, size)
+				end,
+				CellPadding = function()
+					const gap = if isShort() then 6 else 8
+					return UDim2.fromOffset(gap, gap)
+				end,
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 			indexes(function()
@@ -101,6 +123,7 @@ local function section(props: Props, value: () -> BackpackSections.Section, orde
 						return if slot then tostring(slot) else nil
 					end,
 					LayoutOrder = index,
+					Compact = isShort,
 				})
 			end),
 		}),
@@ -121,6 +144,13 @@ local function footerText(props: Props): string
 end
 
 return function(props: Props): Frame
+	const isShort = derive(function(): boolean
+		return props.Viewport().Y < SHORT_VIEWPORT
+	end)
+	const footerHeight = derive(function(): number
+		return if isShort() then SHORT_FOOTER_HEIGHT else FOOTER_HEIGHT
+	end)
+
 	return Panel({
 		Title = "Backpack",
 		PreferredSize = Vector2.new(640, 520),
@@ -149,7 +179,9 @@ return function(props: Props): Frame
 			end),
 			create("ScrollingFrame")({
 				Name = "Items",
-				Size = UDim2.new(1, 0, 1, -FOOTER_HEIGHT - 8),
+				Size = function()
+					return UDim2.new(1, 0, 1, -footerHeight() - 8)
+				end,
 				BackgroundTransparency = 1,
 				AutomaticCanvasSize = Enum.AutomaticSize.Y,
 				CanvasSize = UDim2.new(),
@@ -168,12 +200,14 @@ return function(props: Props): Frame
 					SortOrder = Enum.SortOrder.LayoutOrder,
 				}),
 				indexes(props.Sections, function(value, index)
-					return section(props, value, index)
+					return section(props, isShort, value, index)
 				end),
 			}),
 			create("Frame")({
 				Name = "Footer",
-				Size = UDim2.new(1, 0, 0, FOOTER_HEIGHT),
+				Size = function()
+					return UDim2.new(1, 0, 0, footerHeight())
+				end,
 				Position = UDim2.fromScale(0, 1),
 				AnchorPoint = Vector2.new(0, 1),
 				BackgroundColor3 = Theme.PaperShade,
