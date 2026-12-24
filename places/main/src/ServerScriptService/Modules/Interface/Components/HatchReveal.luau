@@ -7,6 +7,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const Button = require("./Button")
 const Focus = require("../Focus")
 const ModelViewport = require("./ModelViewport")
+const TextOutline = require("./TextOutline")
 const Theme = require("../Theme")
 
 const cleanup = Vide.cleanup
@@ -265,7 +266,7 @@ return function(props: Props): Frame
 					Text = reveal.RarityName,
 
 					create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
-					create("UIStroke")({ Color = Theme.Ink, Transparency = 0.5, Thickness = 2 }),
+					TextOutline(),
 					create("UIPadding")({
 						PaddingLeft = UDim.new(0, 18),
 						PaddingRight = UDim.new(0, 18),
@@ -288,7 +289,7 @@ return function(props: Props): Frame
 					Position = UDim2.fromOffset(12, PORTRAIT_HEIGHT + 76),
 					BackgroundTransparency = 1,
 					FontFace = Theme.BodyFont,
-					TextSize = 15,
+					TextSize = 16,
 					TextColor3 = Theme.Ink,
 					Text = `Cuteness {reveal.Cuteness}   -   Works x{reveal.WorkSpeed} as fast`,
 				}),

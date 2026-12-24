@@ -10,11 +10,13 @@ Module.Paper = Color3.fromRGB(255, 248, 240)
 Module.PaperShade = Color3.fromRGB(245, 228, 214)
 Module.Pink = Color3.fromRGB(246, 140, 172)
 Module.PinkDark = Color3.fromRGB(206, 92, 132)
+-- Pink text on the cream cards: PinkDark is too light to read at small sizes.
+Module.PinkText = Color3.fromRGB(178, 50, 100)
 Module.Coin = Color3.fromRGB(255, 205, 64)
 Module.CoinDark = Color3.fromRGB(214, 150, 20)
 Module.Green = Color3.fromRGB(96, 196, 120)
--- Green text that reads on the paper cards.
-Module.GreenDark = Color3.fromRGB(46, 140, 72)
+-- Green text for small sizes on the cream cards.
+Module.GreenText = Color3.fromRGB(30, 110, 52)
 -- Buttons that spend Robux, apart from coin buttons.
 Module.Robux = Color3.fromRGB(58, 142, 232)
 Module.Disabled = Color3.fromRGB(190, 180, 176)

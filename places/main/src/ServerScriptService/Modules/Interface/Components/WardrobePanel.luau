@@ -72,7 +72,7 @@ export type Props = {
 	Viewport: () -> Vector2,
 }
 
-const ROW_HEIGHT = 76
+const ROW_HEIGHT = 84
 const TAB_HEIGHT = 48
 const NOTE_HEIGHT = 24
 const PREVIEW_WIDTH = 240
@@ -178,8 +178,8 @@ local function row(
 			Position = UDim2.fromOffset(72, 40),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 14,
-			TextColor3 = Theme.PinkDark,
+			TextSize = 16,
+			TextColor3 = Theme.PinkText,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = function()
 				const current = value()
@@ -220,13 +220,13 @@ local function row(
 		}),
 		create("TextLabel")({
 			Name = "Reason",
-			Size = UDim2.fromOffset(150, 16),
+			Size = UDim2.fromOffset(150, 20),
 			Position = UDim2.new(1, -12, 1, -6),
 			AnchorPoint = Vector2.new(1, 1),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 12,
-			TextColor3 = Theme.PinkDark,
+			TextSize = 16,
+			TextColor3 = Theme.PinkText,
 			Text = function()
 				return actionReason(props, value()) or ""
 			end,

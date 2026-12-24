@@ -6,6 +6,7 @@ const Button = require("./Button")
 const Format = require("../Format")
 const ModelViewport = require("./ModelViewport")
 const Panel = require("./Panel")
+const TextOutline = require("./TextOutline")
 const Theme = require("../Theme")
 
 const create = Vide.create
@@ -46,7 +47,7 @@ export type Props = {
 	Viewport: () -> Vector2,
 }
 
-const ROW_HEIGHT = 96
+const ROW_HEIGHT = 104
 const PICTURE_SIZE = 76
 -- Left edge of a Robux row's text, past its picture.
 const PICTURE_TEXT_X = 100
@@ -87,11 +88,11 @@ local function row(props: Props, value: () -> UpgradeRow, order: number): Frame
 		}),
 		create("TextLabel")({
 			Name = "Description",
-			Size = UDim2.new(1, -200, 0, 32),
+			Size = UDim2.new(1, -200, 0, 40),
 			Position = UDim2.fromOffset(16, 34),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 14,
+			TextSize = 16,
 			TextWrapped = true,
 			TextColor3 = Theme.Ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -103,11 +104,11 @@ local function row(props: Props, value: () -> UpgradeRow, order: number): Frame
 		create("TextLabel")({
 			Name = "Change",
 			Size = UDim2.new(1, -200, 0, 22),
-			Position = UDim2.fromOffset(16, 68),
+			Position = UDim2.fromOffset(16, 76),
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
 			TextSize = 17,
-			TextColor3 = Theme.GreenDark,
+			TextColor3 = Theme.GreenText,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = function()
@@ -136,13 +137,13 @@ local function row(props: Props, value: () -> UpgradeRow, order: number): Frame
 		}),
 		create("TextLabel")({
 			Name = "Reason",
-			Size = UDim2.fromOffset(170, 18),
+			Size = UDim2.fromOffset(170, 20),
 			Position = UDim2.new(1, -12, 1, -8),
 			AnchorPoint = Vector2.new(1, 1),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 13,
-			TextColor3 = Theme.PinkDark,
+			TextSize = 16,
+			TextColor3 = Theme.PinkText,
 			Text = function()
 				return disabledReason() or ""
 			end,
@@ -179,6 +180,7 @@ local function picture(value: () -> RobuxRow): Frame
 			Text = product.Badge,
 
 			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+			TextOutline(),
 			create("UIPadding")({
 				PaddingLeft = UDim.new(0, 8),
 				PaddingRight = UDim.new(0, 8),
@@ -212,11 +214,11 @@ local function robuxRow(props: Props, value: () -> RobuxRow, order: number): Fra
 		}),
 		create("TextLabel")({
 			Name = "Description",
-			Size = UDim2.new(1, -(PICTURE_TEXT_X + 184), 0, 48),
+			Size = UDim2.new(1, -(PICTURE_TEXT_X + 184), 0, 58),
 			Position = UDim2.fromOffset(PICTURE_TEXT_X, 40),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 14,
+			TextSize = 16,
 			TextWrapped = true,
 			TextColor3 = Theme.Ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -246,13 +248,13 @@ local function robuxRow(props: Props, value: () -> RobuxRow, order: number): Fra
 		}),
 		create("TextLabel")({
 			Name = "Reason",
-			Size = UDim2.fromOffset(170, 18),
+			Size = UDim2.fromOffset(170, 20),
 			Position = UDim2.new(1, -12, 1, -8),
 			AnchorPoint = Vector2.new(1, 1),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 13,
-			TextColor3 = Theme.PinkDark,
+			TextSize = 16,
+			TextColor3 = Theme.PinkText,
 			Text = function()
 				return value().Reason or ""
 			end,

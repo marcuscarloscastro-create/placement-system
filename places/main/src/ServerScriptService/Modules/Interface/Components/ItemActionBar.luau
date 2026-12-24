@@ -136,7 +136,7 @@ return function(props: Props): Frame
 			end,
 			BackgroundColor3 = Theme.PaperShade,
 			FontFace = Theme.BodyFont,
-			TextSize = 14,
+			TextSize = 16,
 			TextColor3 = Theme.Ink,
 			Text = "Rename",
 			Selectable = true,
@@ -163,9 +163,9 @@ return function(props: Props): Frame
 			Position = UDim2.fromOffset(0, 36),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 14,
+			TextSize = 16,
 			TextColor3 = function()
-				return if disabledReason() then Theme.PinkDark else Theme.Ink
+				return if disabledReason() then Theme.PinkText else Theme.Ink
 			end,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,

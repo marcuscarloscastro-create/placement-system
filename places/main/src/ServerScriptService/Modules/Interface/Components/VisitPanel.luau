@@ -75,7 +75,7 @@ local function row(props: Props, value: () -> Row, rank: number)
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
 			TextSize = 24,
-			TextColor3 = Theme.PinkDark,
+			TextColor3 = Theme.PinkText,
 			Text = `{rank}`,
 		}),
 		column("Name", UDim2.new(0.4, -90, 0, 24), UDim2.fromOffset(44, 8), function()

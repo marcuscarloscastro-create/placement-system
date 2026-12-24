@@ -45,7 +45,7 @@ local function label(text: string, order: number): TextLabel
 		Size = UDim2.new(1, 0, 0, 20),
 		BackgroundTransparency = 1,
 		FontFace = Theme.BodyFont,
-		TextSize = 15,
+		TextSize = 16,
 		TextColor3 = Theme.Ink,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = text,
