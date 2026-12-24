@@ -51,14 +51,14 @@ export type Props = {
 	Viewport: () -> Vector2,
 }
 
-const CARD_SIZE = Vector2.new(220, 312)
+const CARD_SIZE = Vector2.new(220, 344)
 const ART_HEIGHT = 102
 const SHORT_ART_HEIGHT = 66
-const CARD_SIZE_SHORT = Vector2.new(220, 236)
+const CARD_SIZE_SHORT = Vector2.new(220, 248)
 -- Screens shorter than this get the short cards.
 const SHORT_WINDOW = 500
-const TILE_SIZE = Vector2.new(104, 126)
-const SUMMARY_HEIGHT = 150
+const TILE_SIZE = Vector2.new(104, 134)
+const SUMMARY_HEIGHT = 178
 const GAP = 10
 -- How much of its rarity color an egg's backdrop takes, against white.
 const BACKDROP_TINT = 0.45
@@ -198,11 +198,11 @@ local function card(
 		end),
 		create("TextLabel")({
 			Name = "Odds",
-			Size = UDim2.new(1, -16, 0, 30),
+			Size = UDim2.new(1, -16, 0, 42),
 			Position = UDim2.fromOffset(8, 158),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 12,
+			TextSize = 16,
 			TextWrapped = true,
 			TextColor3 = Theme.Ink,
 			Visible = function()
@@ -212,13 +212,13 @@ local function card(
 		}),
 		create("TextLabel")({
 			Name = "Hatch",
-			Size = UDim2.new(1, -16, 0, 16),
+			Size = UDim2.new(1, -16, 0, 20),
 			Position = function()
-				return UDim2.fromOffset(8, pick(190, 114))
+				return UDim2.fromOffset(8, pick(202, 114))
 			end,
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 13,
+			TextSize = 16,
 			TextColor3 = Theme.Ink,
 			Text = `Hatches in {Format.duration(egg.HatchSeconds)}`,
 		}),
@@ -230,7 +230,7 @@ local function card(
 				return UDim2.new(1, -24, 0, pick(44, Theme.MinimumTarget))
 			end,
 			Position = function()
-				return UDim2.fromOffset(12, pick(210, 134))
+				return UDim2.fromOffset(12, pick(226, 138))
 			end,
 			IsDisabled = function()
 				return reasonFor(props, egg) ~= nil
@@ -243,13 +243,13 @@ local function card(
 		}),
 		create("TextLabel")({
 			Name = "Reason",
-			Size = UDim2.new(1, -12, 0, 16),
+			Size = UDim2.new(1, -12, 0, 20),
 			Position = UDim2.new(0.5, 0, 1, -36),
 			AnchorPoint = Vector2.new(0.5, 1),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 13,
-			TextColor3 = Theme.PinkDark,
+			TextSize = 16,
+			TextColor3 = Theme.PinkText,
 			Text = function()
 				return reasonFor(props, egg) or ""
 			end,
@@ -262,7 +262,7 @@ local function card(
 			BackgroundColor3 = Theme.Paper,
 			FontFace = Theme.Font,
 			TextSize = 16,
-			TextColor3 = Theme.PinkDark,
+			TextColor3 = Theme.PinkText,
 			Text = "See the kittens",
 			Activated = open,
 
@@ -308,12 +308,12 @@ local function kittenTile(entry: KittenEntry, color: Color3, order: number): Fra
 		}),
 		create("TextLabel")({
 			Name = "KittenName",
-			Size = UDim2.new(1, -8, 0, 34),
+			Size = UDim2.new(1, -8, 0, 40),
 			Position = UDim2.new(0.5, 0, 1, -4),
 			AnchorPoint = Vector2.new(0.5, 1),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 12,
+			TextSize = 16,
 			TextWrapped = true,
 			TextColor3 = Theme.Ink,
 			Text = entry.Name,
@@ -412,11 +412,11 @@ local function details(props: Props, egg: EggCard, onBack: () -> ()): ScrollingF
 			}),
 			create("TextLabel")({
 				Name = "Info",
-				Size = UDim2.new(1, -154, 0, 40),
+				Size = UDim2.new(1, -154, 0, 62),
 				Position = UDim2.fromOffset(146, 38),
 				BackgroundTransparency = 1,
 				FontFace = Theme.BodyFont,
-				TextSize = 13,
+				TextSize = 16,
 				TextWrapped = true,
 				TextColor3 = Theme.Ink,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -428,7 +428,7 @@ local function details(props: Props, egg: EggCard, onBack: () -> ()): ScrollingF
 				Text = Format.number(egg.Price),
 				Color = Theme.Green,
 				Size = UDim2.new(1, -154, 0, 44),
-				Position = UDim2.new(0, 146, 1, -26),
+				Position = UDim2.new(0, 146, 1, -28),
 				AnchorPoint = Vector2.new(0, 1),
 				IsDisabled = function()
 					return reasonFor(props, egg) ~= nil
@@ -441,13 +441,13 @@ local function details(props: Props, egg: EggCard, onBack: () -> ()): ScrollingF
 			}),
 			create("TextLabel")({
 				Name = "Reason",
-				Size = UDim2.new(1, -154, 0, 16),
-				Position = UDim2.new(0, 146, 1, -8),
+				Size = UDim2.new(1, -154, 0, 20),
+				Position = UDim2.new(0, 146, 1, -6),
 				AnchorPoint = Vector2.new(0, 1),
 				BackgroundTransparency = 1,
 				FontFace = Theme.BodyFont,
-				TextSize = 13,
-				TextColor3 = Theme.PinkDark,
+				TextSize = 16,
+				TextColor3 = Theme.PinkText,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = function()
 					return reasonFor(props, egg) or ""

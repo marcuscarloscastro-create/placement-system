@@ -3,6 +3,7 @@
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Button = require("./Button")
+const TextOutline = require("./TextOutline")
 const Theme = require("../Theme")
 
 const create = Vide.create
@@ -90,6 +91,7 @@ return function(props: Props): Frame
 			end,
 
 			create("UICorner")({ CornerRadius = UDim.new(1, 0) }),
+			TextOutline(),
 		}),
 		create("TextLabel")({
 			Name = "Message",
@@ -107,7 +109,7 @@ return function(props: Props): Frame
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
 			TextSize = function()
-				return if isCompact(props) then 15 else 19
+				return if isCompact(props) then 16 else 19
 			end,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,

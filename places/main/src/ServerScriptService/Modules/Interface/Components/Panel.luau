@@ -6,6 +6,8 @@ const Focus = require("../Focus")
 const Screen = require("../Screen")
 const Theme = require("../Theme")
 
+const TextOutline = require("./TextOutline")
+
 const create = Vide.create
 
 export type Props = {
@@ -55,6 +57,7 @@ return function(props: Props): Frame
 		end,
 
 		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		TextOutline(),
 	})
 	const window = create("Frame")({
 		Name = "Window",

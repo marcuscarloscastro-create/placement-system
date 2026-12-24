@@ -192,7 +192,7 @@ return function(props: Props): Frame
 					TextWrapped = true,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextColor3 = function()
-						return if props.PinState() == "Full" then Theme.PinkDark else Theme.Ink
+						return if props.PinState() == "Full" then Theme.PinkText else Theme.Ink
 					end,
 					Text = function()
 						return footerText(props)

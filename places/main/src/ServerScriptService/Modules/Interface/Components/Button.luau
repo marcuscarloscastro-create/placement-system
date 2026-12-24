@@ -4,6 +4,8 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Theme = require("../Theme")
 
+const TextOutline = require("./TextOutline")
+
 const create = Vide.create
 const read = Vide.read
 const source = Vide.source
@@ -66,12 +68,7 @@ return function(props: Props): TextButton
 
 		create("UICorner")({ CornerRadius = UDim.new(0, 14) }),
 		create("UIScale")({ Scale = scale }),
-		create("UIStroke")({
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
-			Color = Color3.new(0, 0, 0),
-			Transparency = 0.6,
-			Thickness = 1.5,
-		}),
+		TextOutline(),
 		create("UIPadding")({
 			PaddingLeft = UDim.new(0, 10),
 			PaddingRight = UDim.new(0, 10),

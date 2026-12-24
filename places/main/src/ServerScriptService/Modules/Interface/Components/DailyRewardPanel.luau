@@ -111,9 +111,7 @@ local function cell(value: () -> Day, order: number, isShort: () -> boolean): Fr
 			AnchorPoint = Vector2.new(0, 1),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = function()
-				return if isShort() then 13 else 14
-			end,
+			TextSize = 16,
 			TextColor3 = Theme.Ink,
 			Text = function()
 				return STATE_TAGS[value().State]

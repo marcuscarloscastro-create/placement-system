@@ -44,7 +44,7 @@ return function(props: Props): Frame
 				BackgroundTransparency = 1,
 				FontFace = Theme.Font,
 				TextSize = 24,
-				TextColor3 = Theme.CoinDark,
+				TextColor3 = Theme.Ink,
 				Text = "C",
 			}),
 		}),
@@ -63,12 +63,12 @@ return function(props: Props): Frame
 		}),
 		create("TextLabel")({
 			Name = "Income",
-			Size = UDim2.new(1, -60, 0, 18),
+			Size = UDim2.new(1, -60, 0, 20),
 			Position = UDim2.fromOffset(56, 33),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 15,
-			TextColor3 = Theme.Green,
+			TextSize = 16,
+			TextColor3 = Theme.GreenText,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = function()
 				return `+{Format.number(props.IncomePerSecond())} a second`

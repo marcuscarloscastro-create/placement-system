@@ -140,7 +140,7 @@ return function(props: Props): Frame
 					TextSize = 16,
 					TextXAlignment = Enum.TextXAlignment.Right,
 					TextColor3 = function()
-						return if length() > props.MaxLength then Theme.PinkDark else Theme.Ink
+						return if length() > props.MaxLength then Theme.PinkText else Theme.Ink
 					end,
 					Text = function()
 						return `{length()}/{props.MaxLength}`
@@ -166,7 +166,7 @@ return function(props: Props): Frame
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextTruncate = Enum.TextTruncate.AtEnd,
 				TextColor3 = function()
-					return if props.Message() then Theme.PinkDark else Theme.Ink
+					return if props.Message() then Theme.PinkText else Theme.Ink
 				end,
 				Text = function()
 					return props.Message() or "Up to 16 letters. Everyone can see it."

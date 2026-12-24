@@ -11,6 +11,8 @@ const KittenAccessories = require(
 
 const Theme = require("../Theme")
 
+const TextOutline = require("./TextOutline")
+
 const cleanup = Vide.cleanup
 const create = Vide.create
 const derive = Vide.derive
@@ -78,6 +80,7 @@ local function turnButton(
 		Activated = onActivate,
 
 		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		TextOutline(),
 	})
 end
 
@@ -257,13 +260,13 @@ return function(props: Props): Frame
 		}),
 		create("TextLabel")({
 			Name = "Hint",
-			Size = UDim2.new(1, -16, 0, 18),
+			Size = UDim2.new(1, -16, 0, 20),
 			Position = UDim2.new(0.5, 0, 0, 6),
 			AnchorPoint = Vector2.new(0.5, 0),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
-			TextSize = 13,
-			TextColor3 = Theme.PinkDark,
+			TextSize = 16,
+			TextColor3 = Theme.PinkText,
 			Text = "Drag to turn",
 			Visible = function()
 				const kitten = props.Kitten()
