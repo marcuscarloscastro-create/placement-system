@@ -1,8 +1,7 @@
 --!strict
 
-const KittenTypes = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
-)
+const EggTypes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
 
 -- One offered item, with what the other player needs to see it.
 export type ItemView = {
@@ -12,7 +11,7 @@ export type ItemView = {
 	BreedId: string?,
 	IsFluffier: boolean?,
 	-- An egg's tier.
-	Tier: KittenTypes.Rarity?,
+	Tier: EggTypes.EggTier?,
 }
 
 -- What a trader sees of their open trade.

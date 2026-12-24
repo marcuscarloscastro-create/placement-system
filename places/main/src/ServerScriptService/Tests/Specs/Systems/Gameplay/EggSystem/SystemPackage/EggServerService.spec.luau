@@ -63,6 +63,42 @@ describe("EggServerService", function()
 		expect(countEggs(dataOf(player))).toBe(1)
 	end)
 
+	describe("the Snowflake egg", function()
+		local activeEvent: string? = nil
+
+		beforeEach(function()
+			activeEvent = nil
+			EggServerService:SetEventProvider(function()
+				return activeEvent
+			end)
+		end)
+
+		it("can't be bought when Snow Day is off, and nothing changes", function()
+			const buyer = newPlayer(function(data)
+				data.Coins = 10000
+			end)
+
+			const bought = EggServerService:BuyEgg(buyer, "Snowflake")
+
+			expect(bought).toBe(false)
+			expect(dataOf(buyer).Coins).toBe(10000)
+			expect(countEggs(dataOf(buyer))).toBe(0)
+		end)
+
+		it("is bought for its price while Snow Day is on", function()
+			activeEvent = "SnowDay"
+			const buyer = newPlayer(function(data)
+				data.Coins = 10000
+			end)
+
+			const bought = EggServerService:BuyEgg(buyer, "Snowflake")
+
+			expect(bought).toBe(true)
+			expect(dataOf(buyer).Coins).toBe(10000 - EggCatalog.getEgg("Snowflake").Price)
+			expect(countEggs(dataOf(buyer))).toBe(1)
+		end)
+	end)
+
 	it.each({
 		{ Case = "can't afford it", Coins = 10, Eggs = 0 },
 		{ Case = "already holds 50 eggs", Coins = 1000, Eggs = 50 },

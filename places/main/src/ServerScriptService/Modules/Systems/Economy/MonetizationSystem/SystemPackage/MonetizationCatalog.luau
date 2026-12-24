@@ -43,6 +43,8 @@ Module.InstantHatch = {
 	Epic = product(119, {}),
 	Legendary = product(159, {}),
 	UltraLegendary = product(199, {}),
+	-- The limited Snow Day egg.
+	Snowflake = product(99, {}),
 } :: { [string]: Product }
 
 Module.ExtraHouse = product(99, {})

@@ -2,9 +2,6 @@
 
 const EggTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
-const KittenTypes = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
-)
 
 -- World positions a cafe runs on, read from its plot's parts.
 export type Geometry = {
@@ -43,7 +40,7 @@ export type KittenTask = {
 }
 
 export type HouseView = {
-	Tier: KittenTypes.Rarity,
+	Tier: EggTypes.EggTier,
 	-- Unix seconds when the egg can hatch.
 	HatchAt: number,
 	Need: EggTypes.CareNeed?,

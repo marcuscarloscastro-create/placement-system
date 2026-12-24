@@ -39,6 +39,9 @@ export type EggCard = {
 	Model: Model?,
 	-- Lowest rarity first.
 	Groups: { OddsGroup },
+	-- Tags a limited egg on its card, such as "Limited\n5 days left"; nil for
+	-- an egg that is always on sale.
+	Limited: string?,
 }
 
 export type Props = {
@@ -118,12 +121,42 @@ local function oddsBar(egg: EggCard, size: UDim2, position: () -> UDim2): Frame
 	})
 end
 
+-- How much of a limited egg's picture the tag takes, from the left.
+const LIMITED_TAG_SHARE = 0.54
+-- Two lines of 16 px text and its padding; an automatic height measured one
+-- line on a phone.
+const LIMITED_TAG_HEIGHT = 40
+
+local function limitedTag(text: string): TextLabel
+	return create("TextLabel")({
+		Name = "Limited",
+		Size = UDim2.new(LIMITED_TAG_SHARE, -10, 0, LIMITED_TAG_HEIGHT),
+		Position = UDim2.new(0, 6, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundColor3 = Theme.PinkText,
+		FontFace = Theme.BodyFont,
+		TextSize = 16,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextWrapped = true,
+		Text = text,
+
+		create("UICorner")({ CornerRadius = UDim.new(0, 10) }),
+		create("UIPadding")({
+			PaddingTop = UDim.new(0, 3),
+			PaddingBottom = UDim.new(0, 3),
+			PaddingLeft = UDim.new(0, 4),
+			PaddingRight = UDim.new(0, 4),
+		}),
+	})
+end
+
 local function eggArt(
 	props: Props,
 	egg: EggCard,
 	size: UDim2 | () -> UDim2,
 	onActivate: (() -> ())?
 ): Frame
+	const tagged = if onActivate then egg.Limited else nil
 	return create("Frame")({
 		Name = "Art",
 		Size = size,
@@ -140,8 +173,13 @@ local function eggArt(
 			GlowColor = egg.Color,
 			Spin = true,
 			ReducedMotion = props.ReducedMotion,
-			Size = UDim2.fromScale(1, 1),
+			-- A tagged egg's picture leaves the left side to the tag.
+			Size = if tagged
+				then UDim2.fromScale(1 - LIMITED_TAG_SHARE, 1)
+				else UDim2.fromScale(1, 1),
+			Position = if tagged then UDim2.fromScale(LIMITED_TAG_SHARE, 0) else UDim2.new(),
 		}),
+		tagged and limitedTag(tagged),
 		onActivate and create("TextButton")({
 			Name = "Open",
 			Size = UDim2.fromScale(1, 1),

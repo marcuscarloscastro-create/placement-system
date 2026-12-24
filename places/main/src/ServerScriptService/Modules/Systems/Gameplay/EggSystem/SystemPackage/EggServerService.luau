@@ -27,20 +27,32 @@ const CARE_NEEDS: { EggTypes.CareNeed } = { "Warm", "Pet", "Play", "Clean" }
 const NEED_CHECK_INTERVAL = 1
 
 type Kitten = KittenTypes.Kitten
+type EggTier = EggTypes.EggTier
 type Rarity = KittenTypes.Rarity
 
 local Module = {}
 
 const random = Random.new()
 const hatchedCallbacks: { (Player, Kitten) -> () } = {}
+local activeEventProvider: () -> string? = function()
+	return nil
+end
 
 -- Runs after every hatch, with the new kitten.
 function Module:OnKittenHatched(callback: (player: Player, kitten: Kitten) -> ())
 	table.insert(hatchedCallbacks, callback)
 end
 
+--[[
+	Tells the egg shop which event is on, as its id, or nil when none is.
+	Limited eggs are sold only while their event is.
+]]
+function Module:SetEventProvider(provider: () -> string?)
+	activeEventProvider = provider
+end
+
 -- The egg tier a client named, or nil when it names none.
-local function toEggTier(value: unknown): Rarity?
+local function toEggTier(value: unknown): EggTier?
 	if typeof(value) ~= "string" or EggCatalog.Eggs[value :: any] == nil then
 		return nil
 	end
@@ -73,20 +85,25 @@ end
 function Module:BuyEgg(player: Player, tier: unknown): boolean
 	const data = DataSharedService:GetData(player.UserId)
 	const eggTier = toEggTier(tier)
-	if not data or not eggTier or countEggs(data.Eggs) >= EggCatalog.MAX_EGGS then
+	if
+		not data
+		or not eggTier
+		or not EggRules.isForSale(eggTier :: EggTier, activeEventProvider())
+		or countEggs(data.Eggs) >= EggCatalog.MAX_EGGS
+	then
 		return false
 	end
 	if
 		not CurrencyServerService:TrySpend(
 			player,
-			EggCatalog.getEgg(eggTier :: Rarity).Price,
+			EggCatalog.getEgg(eggTier :: EggTier).Price,
 			{ Reason = "Egg", Item = eggTier }
 		)
 	then
 		return false
 	end
 	const id = DataSharedService:TakeNextId(player.UserId) :: string
-	const egg: EggTypes.Egg = { Id = id, Tier = eggTier :: Rarity }
+	const egg: EggTypes.Egg = { Id = id, Tier = eggTier :: EggTier }
 	DataSharedService:UpdateData(player.UserId, function(current)
 		const nextData = table.clone(current)
 		nextData.Eggs = table.clone(current.Eggs)

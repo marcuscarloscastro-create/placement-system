@@ -6,6 +6,7 @@ const KittenTypes = require(
 )
 
 type EggInfo = EggTypes.EggInfo
+type EggTier = EggTypes.EggTier
 type Rarity = KittenTypes.Rarity
 
 local Module = {}
@@ -72,10 +73,29 @@ Module.Eggs = {
 			{ Rarity = "UltraLegendary", Chance = 1 },
 		},
 	},
-} :: { [Rarity]: EggInfo }
+	Snowflake = {
+		DisplayName = "Snowflake Egg",
+		Price = 3000,
+		HatchSeconds = 180,
+		Odds = {
+			{ Rarity = "Rare", Chance = 0.6 },
+			{ Rarity = "Epic", Chance = 0.35 },
+			{ Rarity = "Legendary", Chance = 0.05 },
+		},
+		Look = "Rare",
+		EventId = "SnowDay",
+		Tint = Color3.fromRGB(170, 228, 255),
+		TileName = "Snowflake",
+	},
+} :: { [EggTier]: EggInfo }
 
-function Module.getEgg(tier: Rarity): EggInfo
+function Module.getEgg(tier: EggTier): EggInfo
 	return Module.Eggs[tier]
+end
+
+-- The rarity an egg is drawn, colored, and sorted as.
+function Module.getLook(tier: EggTier): Rarity
+	return Module.Eggs[tier].Look or tier :: Rarity
 end
 
 return Module

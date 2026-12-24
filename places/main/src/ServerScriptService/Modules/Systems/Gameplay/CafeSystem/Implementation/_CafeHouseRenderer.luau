@@ -10,6 +10,8 @@ const CafeTypes =
 const DataClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataClientService"
 )
+const EggModels =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggModels")
 const EggNetwork =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggNetwork")
 const EggTypes =
@@ -227,7 +229,7 @@ local function renderEgg(slot: HouseSlot, house: HouseView?, now: number)
 		if slot.Egg then
 			slot.Egg:Destroy()
 		end
-		const template = EggTypes.Eggs:FindFirstChild(house.Tier) :: Model?
+		const template = EggModels.get(house.Tier)
 		if template then
 			const egg = prepareModel(template)
 			egg.Parent = slot.Model
