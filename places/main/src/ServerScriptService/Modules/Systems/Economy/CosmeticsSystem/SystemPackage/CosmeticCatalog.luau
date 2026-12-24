@@ -26,6 +26,9 @@ export type Cosmetic = {
 	CoinPrice: number?,
 	Robux: number?,
 	ProductId: number,
+	-- The event that sells it, or nil for an item that is always on sale. Once
+	-- the event ends the item can't be bought, but players who own it keep it.
+	EventId: string?,
 }
 
 -- Developer product ids of the items sold for Robux, per experience, for
@@ -88,9 +91,18 @@ local function cafe(
 	}
 end
 
+-- Marks an item as sold during the Snow Day event only.
+local function snowDay(item: Cosmetic): Cosmetic
+	item.EventId = "SnowDay"
+	return item
+end
+
 const pink = Color3.fromRGB(255, 150, 190)
 const gold = Color3.fromRGB(255, 205, 64)
 const white = Color3.fromRGB(255, 250, 245)
+const ICE_BLUE = Color3.fromRGB(150, 210, 245)
+const PALE_ICE = Color3.fromRGB(205, 232, 250)
+const FROST_WHITE = Color3.fromRGB(236, 244, 252)
 
 Module.Items = {
 	-- Hats
@@ -169,6 +181,58 @@ Module.Items = {
 	-- Cafe sign
 	cafe("MintSign", "Mint Sign", "Sign", "Paint", Color3.fromRGB(120, 200, 170), 250, nil),
 	cafe("GoldSign", "Golden Sign", "Sign", "Gold", Color3.fromRGB(255, 196, 40), 3000, nil),
+	-- Snow Day
+	snowDay(kitten("FrostBeanie", "Frost Beanie", "Hat", "Beanie", ICE_BLUE, white, 250, nil)),
+	snowDay(kitten("FrostyScarf", "Frosty Scarf", "Neck", "Scarf", PALE_ICE, white, 200, nil)),
+	snowDay(
+		kitten(
+			"SnowflakeSweater",
+			"Snowflake Sweater",
+			"Body",
+			"Sweater",
+			Color3.fromRGB(120, 170, 230),
+			white,
+			300,
+			nil
+		)
+	),
+	snowDay(
+		kitten(
+			"JingleCollar",
+			"Jingle Collar",
+			"Neck",
+			"Bell",
+			Color3.fromRGB(214, 60, 70),
+			gold,
+			150,
+			nil
+		)
+	),
+	snowDay(kitten("SnowWings", "Snow Wings", "Back", "Wings", PALE_ICE, ICE_BLUE, 600, nil)),
+	snowDay(cafe("SnowyWalls", "Snowy Walls", "Wallpaper", "Paint", FROST_WHITE, 300, nil)),
+	snowDay(
+		cafe(
+			"FrostedTile",
+			"Frosted Tile",
+			"Floor",
+			"Tile",
+			Color3.fromRGB(200, 226, 244),
+			300,
+			nil
+		)
+	),
+	snowDay(
+		cafe(
+			"FairyLights",
+			"Fairy Lights",
+			"Lighting",
+			"Light",
+			Color3.fromRGB(255, 236, 180),
+			400,
+			nil
+		)
+	),
+	snowDay(cafe("IceSign", "Ice Sign", "Sign", "Paint", Color3.fromRGB(150, 205, 240), 250, nil)),
 } :: { Cosmetic }
 
 const byId: { [string]: Cosmetic } = {}

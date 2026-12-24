@@ -20,11 +20,12 @@ const Theme = require("../Theme")
 const create = Vide.create
 const derive = Vide.derive
 const indexes = Vide.indexes
+const show = Vide.show
 const source = Vide.source
 
 export type Kind = "Kitten" | "Cafe"
 
-type Tab = "Kitten" | "Cafe" | "Fur"
+type Tab = "Kitten" | "Cafe" | "Fur" | "Event"
 
 export type FurKitten = {
 	Id: string,
@@ -43,10 +44,22 @@ export type Row = {
 	Robux: number?,
 	-- Why a Robux item can't be bought right now, such as "Coming soon".
 	RobuxReason: string?,
+	-- The event that sells it, or nil for an item that is always on sale.
+	EventId: string?,
+}
+
+-- An event that is on now: its items get their own tab.
+export type ActiveEvent = {
+	Id: string,
+	Name: string,
+	DaysLeft: number,
 }
 
 export type Props = {
 	Rows: () -> { Row },
+	Event: () -> ActiveEvent?,
+	-- The player opened the event's tab.
+	OnEventTabOpened: (eventId: string) -> (),
 	Coins: () -> number,
 	-- The kitten being dressed, or nil when none is picked in the Bag.
 	KittenName: () -> string?,
@@ -234,11 +247,24 @@ local function row(
 	})
 end
 
-local function tab(text: string, isSelected: () -> boolean, onActivate: () -> ()): TextButton
+local function tab(
+	text: string,
+	count: () -> number,
+	order: number,
+	isSelected: () -> boolean,
+	onActivate: () -> ()
+): TextButton
 	return Button({
 		Name = text,
 		Text = text,
-		Size = UDim2.new(1 / 3, -7, 0, TAB_HEIGHT),
+		LayoutOrder = order,
+		-- Four tabs share the row when an event is on, so their names shrink.
+		TextSize = function()
+			return if count() > 3 then 20 else 24
+		end,
+		Size = function()
+			return UDim2.new(1 / count(), -7, 0, TAB_HEIGHT)
+		end,
 		Color = function()
 			return if isSelected() then Theme.Pink else Theme.Disabled
 		end,
@@ -251,15 +277,43 @@ return function(props: Props): Frame
 	-- The item being tried on; nil shows what is worn now.
 	const previewedId = source(nil :: string?)
 
+	const event = derive(props.Event)
+	const hasEvent = derive(function(): boolean
+		return event() ~= nil
+	end)
+	const tabCount = derive(function(): number
+		return if hasEvent() then 4 else 3
+	end)
+
+	-- While an event is on its items sit in its own tab; after it ends the ones
+	-- a player owns go back to the Kitten and Cafe tabs.
 	const visibleRows = derive(function()
 		const wanted = currentTab()
+		const activeEvent = event()
 		const rows = {}
 		for _, item in props.Rows() do
-			if item.Kind == wanted then
+			const isEventItem = activeEvent ~= nil and item.EventId == activeEvent.Id
+			if wanted == "Event" then
+				if isEventItem then
+					table.insert(rows, item)
+				end
+			elseif item.Kind == wanted and not isEventItem then
 				table.insert(rows, item)
 			end
 		end
 		return rows
+	end)
+
+	-- Which preview the list is dressing: the picked kind's, or in the event
+	-- tab the kind of the item being tried on.
+	const previewKind = derive(function(): Kind
+		const wanted = currentTab()
+		if wanted == "Event" then
+			const id = previewedId()
+			const item = if id then CosmeticCatalog.getItem(id) else nil
+			return if item then item.Kind else "Kitten"
+		end
+		return if wanted == "Cafe" then "Cafe" else "Kitten"
 	end)
 
 	-- What the previews show: what is worn, with the tried-on item in its slot.
@@ -315,17 +369,29 @@ return function(props: Props): Frame
 					Padding = UDim.new(0, 10),
 					FillDirection = Enum.FillDirection.Horizontal,
 				}),
-				tab("Kitten", function()
+				show(hasEvent, function()
+					const current = event()
+					return tab(if current then current.Name else "", tabCount, 0, function()
+						return currentTab() == "Event"
+					end, function()
+						currentTab("Event")
+						const opened = event()
+						if opened then
+							props.OnEventTabOpened(opened.Id)
+						end
+					end)
+				end),
+				tab("Kitten", tabCount, 1, function()
 					return currentTab() == "Kitten"
 				end, function()
 					currentTab("Kitten")
 				end),
-				tab("Cafe", function()
+				tab("Cafe", tabCount, 2, function()
 					return currentTab() == "Cafe"
 				end, function()
 					currentTab("Cafe")
 				end),
-				tab("Fur", function()
+				tab("Fur", tabCount, 3, function()
 					return currentTab() == "Fur"
 				end, function()
 					currentTab("Fur")
@@ -342,7 +408,15 @@ return function(props: Props): Frame
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextTruncate = Enum.TextTruncate.AtEnd,
 				Text = function()
-					if currentTab() == "Cafe" then
+					if currentTab() == "Event" then
+						const current = event()
+						if not current then
+							return ""
+						end
+						return if current.DaysLeft == 1
+							then `{current.Name} ends in 1 day. Items you buy are yours to keep.`
+							else `{current.Name} ends in {current.DaysLeft} days. Items you buy are yours to keep.`
+					elseif currentTab() == "Cafe" then
 						return "Tap an item to see it in your cafe."
 					elseif currentTab() == "Fur" then
 						const kitten = props.FurKitten()
@@ -395,7 +469,7 @@ return function(props: Props): Frame
 						Size = UDim2.fromScale(1, 1),
 						BackgroundTransparency = 1,
 						Visible = function()
-							return currentTab() == "Cafe"
+							return previewKind() == "Cafe"
 						end,
 
 						CafePreview({

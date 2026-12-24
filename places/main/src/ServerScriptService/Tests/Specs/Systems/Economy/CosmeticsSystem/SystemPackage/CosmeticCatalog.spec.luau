@@ -8,6 +8,9 @@ const it = JestGlobals.it
 const CosmeticCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticCatalog"
 )
+const EventCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Progression/EventSystem/SystemPackage/EventCatalog"
+)
 
 describe("CosmeticCatalog", function()
 	it("gives every item a unique id, a slot of its kind, and a way to buy it", function()
@@ -23,6 +26,23 @@ describe("CosmeticCatalog", function()
 			end
 			if not item.CoinPrice and not item.Robux then
 				table.insert(problems, `{item.Id} can't be bought`)
+			end
+		end
+
+		expect(problems).toEqual({})
+	end)
+
+	it("sells every event item for coins during an event that exists", function()
+		local problems = {}
+		for _, item in CosmeticCatalog.Items do
+			if not item.EventId then
+				continue
+			end
+			if not EventCatalog.getEvent(item.EventId) then
+				table.insert(problems, `{item.Id} belongs to the missing event {item.EventId}`)
+			end
+			if not item.CoinPrice or item.Robux then
+				table.insert(problems, `{item.Id} is not sold for coins only`)
 			end
 		end
 

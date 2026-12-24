@@ -51,6 +51,12 @@ describe("CosmeticsServerService", function()
 		{ Case = "owns it already", Item = "PartyHat", Coins = 1000, Owned = true },
 		{ Case = "wants a Robux-only item", Item = "RoyalCrown", Coins = 1000, Owned = false },
 		{ Case = "names an item that doesn't exist", Item = "Wings9", Coins = 1000, Owned = false },
+		{
+			Case = "wants an event item outside its event",
+			Item = "FrostBeanie",
+			Coins = 1000,
+			Owned = false,
+		},
 	})("a player who $Case keeps their coins", function(row)
 		local player = newPlayer(function(data)
 			data.Coins = row.Coins
@@ -165,6 +171,34 @@ describe("CosmeticsServerService", function()
 		expect(set).toBe(false)
 		expect((dataOf(player).Kittens["u1"] :: any).Fur).toBeNil()
 		expect((dataOf(player).Kittens["k1"] :: any).Fur).toBeNil()
+	end)
+
+	it("sells an event item while its event is on", function()
+		local player = newPlayer()
+		CosmeticsServerService:SetSaleGate(function()
+			return true
+		end)
+
+		local bought = CosmeticsServerService:BuyCosmetic(player, "FrostBeanie")
+		-- Back to the default, where event items aren't for sale.
+		CosmeticsServerService:SetSaleGate(function(item)
+			return item.EventId == nil
+		end)
+
+		expect(bought).toBe(true)
+		expect(dataOf(player).OwnedCosmetics["FrostBeanie"]).toBe(true)
+		expect(dataOf(player).Coins).toBe(750)
+	end)
+
+	it("lets a player wear an event item they own after the event", function()
+		local player = newPlayer(function(data)
+			data.OwnedCosmetics["FrostBeanie"] = true
+		end)
+
+		local worn = CosmeticsServerService:EquipKittenCosmetic(player, "k1", "Hat", "FrostBeanie")
+
+		expect(worn).toBe(true)
+		expect((dataOf(player).Kittens["k1"] :: any).Cosmetics.Hat).toBe("FrostBeanie")
 	end)
 
 	it("opens a Robux prompt only once an item's product exists", function()
