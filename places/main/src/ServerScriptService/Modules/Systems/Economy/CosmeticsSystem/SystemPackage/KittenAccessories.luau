@@ -247,41 +247,42 @@ end
 const builders: { [string]: Builder } = {}
 
 function builders.PartyHat(folder, frame, item)
-	const base = hatFrame(frame, 0.12)
-	const radiusX, radiusZ = hatRadii(frame, 1)
+	const base = hatFrame(frame, 0.1)
+	const radiusX, radiusZ = hatRadii(frame, 0.85)
 	const accent = item.Accent or WHITE
-	const light = shade(item.Color, 0.3)
-	const steps = 12
-	const rise = 0.1
+	const light = shade(item.Color, 0.35)
+	-- A tall cone built from thin discs, striped in bands of four.
+	const steps = 24
+	const height = 1.55
+	const rise = height / steps
 	for index = 0, steps - 1 do
-		const t = index / steps
-		const taper = 1 - t * 0.94
+		const taper = 1 - (index / steps) * 0.97
 		disc(
 			folder,
 			frame,
 			radiusX * 2 * taper,
 			radiusZ * 2 * taper,
-			rise * 1.35,
-			base * CFrame.new(0, rise * index + rise * 0.6, 0),
-			if math.floor(index / 2) % 2 == 0 then item.Color else light
+			rise * 1.6,
+			base * CFrame.new(0, rise * index + rise * 0.5, 0),
+			if math.floor(index / 4) % 2 == 0 then item.Color else light
 		)
 	end
-	disc(folder, frame, radiusX * 2.14, radiusZ * 2.14, 0.1, base * CFrame.new(0, 0.05, 0), accent)
-	const tip = rise * steps + 0.05
-	ball(folder, frame, Vector3.one * 0.26, base * CFrame.new(0, tip, 0), accent)
-	for dot = 1, 5 do
-		const t = 0.12 + dot * 0.15
+	disc(folder, frame, radiusX * 2.1, radiusZ * 2.1, 0.07, base * CFrame.new(0, 0.03, 0), accent)
+	ball(folder, frame, Vector3.one * 0.24, base * CFrame.new(0, height + 0.02, 0), accent)
+	-- Polka dots up the cone.
+	for dot = 1, 7 do
+		const t = 0.08 + dot * 0.11
 		const angle = dot * 2.4
-		const taper = 1 - t * 0.94
+		const taper = 1 - t * 0.97
 		ball(
 			folder,
 			frame,
-			Vector3.one * 0.1,
+			Vector3.one * 0.09,
 			base
 				* CFrame.new(
-					math.cos(angle) * radiusX * taper * 0.97,
-					rise * steps * t + 0.06,
-					math.sin(angle) * radiusZ * taper * 0.97
+					math.cos(angle) * radiusX * taper * 0.98,
+					height * t,
+					math.sin(angle) * radiusZ * taper * 0.98
 				),
 			accent
 		)
@@ -551,40 +552,39 @@ function builders.Scarf(folder, frame, item)
 	return nil
 end
 
+-- The torso section a sweater wraps: wider than the measured ellipse because
+-- a torso is boxier than an ellipse and would poke through at the corners.
+local function wornSection(frame: Frame, height: number): (number, number, number, number)
+	const cx, cz, rx, rz = sectionAt(frame, height)
+	return cx, cz, rx * 1.04 + 0.04, rz * 1.04 + 0.04
+end
+
 -- Ribbed rings stacked down the torso, widest at the belly.
 local function knitBody(folder: Folder, frame: Frame, item: CosmeticCatalog.Cosmetic, hem: number)
 	const accent = item.Accent or WHITE
 	const topY = neckHeight(frame)
 	const rows = frame.Fit.Body
 	const bottomY = rows[hem][1]
-	const rings = 8
+	const rings = 14
 	const spacing = (topY - bottomY) / (rings - 1)
 	for ring = 0, rings - 1 do
 		const y = topY - spacing * ring
-		const cx, cz, rx, rz = sectionAt(frame, y)
-		const isHem = ring >= rings - 2
-		const grow = if isHem then 0.075 else 0.055
+		const cx, cz, rx, rz = wornSection(frame, y)
+		const isHem = ring >= rings - 3
+		const grow = if isHem then 0.03 else 0
 		disc(
 			folder,
 			frame,
-			(rx * 0.96 + grow) * 2,
-			(rz * 0.96 + grow) * 2,
-			spacing * 1.6,
+			(rx + grow) * 2,
+			(rz + grow) * 2,
+			spacing * 2.4,
 			CFrame.new(cx, y, cz),
 			if isHem then accent else item.Color
 		)
 	end
 	-- The turtleneck roll under the chin.
-	const cx, cz, rx, rz = sectionAt(frame, topY + 0.04)
-	disc(
-		folder,
-		frame,
-		(rx + 0.06) * 2,
-		(rz + 0.06) * 2,
-		0.16,
-		CFrame.new(cx, topY + 0.04, cz),
-		accent
-	)
+	const cx, cz, rx, rz = wornSection(frame, topY + 0.04)
+	disc(folder, frame, rx * 2, rz * 2, 0.16, CFrame.new(cx, topY + 0.04, cz), accent)
 end
 
 function builders.Sweater(folder, frame, item)
@@ -592,13 +592,13 @@ function builders.Sweater(folder, frame, item)
 	knitBody(folder, frame, item, 5)
 	-- A stripe across the chest.
 	const y = frame.Fit.Body[3][1]
-	const cx, cz, rx, rz = sectionAt(frame, y)
-	disc(folder, frame, (rx + 0.075) * 2, (rz + 0.075) * 2, 0.07, CFrame.new(cx, y, cz), accent)
+	const cx, cz, rx, rz = wornSection(frame, y)
+	disc(folder, frame, (rx + 0.02) * 2, (rz + 0.02) * 2, 0.07, CFrame.new(cx, y, cz), accent)
 	disc(
 		folder,
 		frame,
-		(rx + 0.075) * 2,
-		(rz + 0.075) * 2,
+		(rx + 0.02) * 2,
+		(rz + 0.02) * 2,
 		0.07,
 		CFrame.new(cx, y - 0.14, cz),
 		accent
@@ -610,8 +610,8 @@ function builders.SnowflakeSweater(folder, frame, item)
 	const accent = item.Accent or WHITE
 	knitBody(folder, frame, item, 5)
 	const y = (frame.Fit.Body[3][1] + frame.Fit.Body[4][1]) / 2
-	const cx, cz, _, rz = sectionAt(frame, y)
-	const center = CFrame.new(cx, y, cz - rz - 0.085)
+	const cx, cz, _, rz = wornSection(frame, y)
+	const center = CFrame.new(cx, y, cz - rz - 0.02)
 	for arm = 0, 2 do
 		add(
 			folder,
