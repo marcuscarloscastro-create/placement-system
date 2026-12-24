@@ -29,6 +29,8 @@ export type Cosmetic = {
 	-- The event that sells it, or nil for an item that is always on sale. Once
 	-- the event ends the item can't be bought, but players who own it keep it.
 	EventId: string?,
+	-- The event whose goal gives it. Such an item is never sold.
+	RewardOfEvent: string?,
 }
 
 -- Developer product ids of the items sold for Robux, per experience, for
@@ -94,6 +96,12 @@ end
 -- Marks an item as sold during the Snow Day event only.
 local function snowDay(item: Cosmetic): Cosmetic
 	item.EventId = "SnowDay"
+	return item
+end
+
+-- Marks an item as the reward of the Snow Day goal, never sold.
+local function snowDayReward(item: Cosmetic): Cosmetic
+	item.RewardOfEvent = "SnowDay"
 	return item
 end
 
@@ -233,6 +241,9 @@ Module.Items = {
 		)
 	),
 	snowDay(cafe("IceSign", "Ice Sign", "Sign", "Paint", Color3.fromRGB(150, 205, 240), 250, nil)),
+	snowDayReward(
+		kitten("SnowCrown", "Snow Crown", "Hat", "Crown", ICE_BLUE, FROST_WHITE, nil, nil)
+	),
 } :: { Cosmetic }
 
 const byId: { [string]: Cosmetic } = {}

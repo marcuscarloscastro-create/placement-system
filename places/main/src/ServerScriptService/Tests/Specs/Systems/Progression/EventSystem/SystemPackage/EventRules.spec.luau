@@ -36,4 +36,12 @@ describe("EventRules", function()
 	})("counts $Days days left with $Case to go", function(row)
 		expect(EventRules.daysLeft(EVENT, row.Now)).toBe(row.Days)
 	end)
+
+	it.each({
+		{ Case = "before it starts", Now = 1000 * DAY - 1, CanClaim = false },
+		{ Case = "the last second of the grace week", Now = 1021 * DAY - 1, CanClaim = true },
+		{ Case = "the moment the grace week ends", Now = 1021 * DAY, CanClaim = false },
+	})("lets rewards be claimed: $CanClaim $Case", function(row)
+		expect(EventRules.canClaim(EVENT, row.Now)).toBe(row.CanClaim)
+	end)
 end)

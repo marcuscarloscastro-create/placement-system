@@ -6,6 +6,9 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const CosmeticCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Economy/CosmeticsSystem/SystemPackage/CosmeticCatalog"
 )
+const EventGoalCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Progression/EventSystem/SystemPackage/EventGoalCatalog"
+)
 const KittenCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenCatalog"
 )
@@ -15,10 +18,14 @@ const KittenModels = require(
 const FurStyle = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
 )
+const EventGoalStrip =
+	require("@game/ServerScriptService/Modules/Interface/Components/EventGoalStrip")
 const WardrobePanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/WardrobePanel")
 
 -- The first kitten of each rarity, so a renamed breed can't empty the choice.
+const REWARD_TEXT = { "200 coins", "400 coins", "Rare egg", "800 coins", "Snow Crown" }
+
 const BREEDS = {}
 for index = 1, #KittenCatalog.Rarities do
 	const breeds = KittenCatalog.getBreedsOfRarity(KittenCatalog.Rarities[index])
@@ -49,8 +56,16 @@ const CONTROLS = {
 		UILabs.ControlGroup({
 			-- Adds the Snow Day tab, which lists the event items.
 			IsActive = UILabs.Ordered(true, 1),
+			-- Off shows the week after it ends: no shop, only the goal rewards.
+			IsOn = UILabs.Ordered(true, 2),
 			-- The tab's note counts these down.
-			DaysLeft = UILabs.Ordered(UILabs.Slider(14, 0, 14, 1), 2),
+			DaysLeft = UILabs.Ordered(UILabs.Slider(14, 1, 14, 1), 3),
+			-- Customers served; the goal's milestones are 50, 150, 400, 800, 1500.
+			Served = UILabs.Ordered(UILabs.Slider(120, 0, 1600, 10), 4),
+			-- Milestones already claimed, from the first.
+			Claimed = UILabs.Ordered(UILabs.Slider(1, 0, 5, 1), 5),
+			-- Full means an egg reward can't be claimed.
+			IsBagFull = UILabs.Ordered(false, 6),
 		}),
 		2
 	),
@@ -76,7 +91,11 @@ type StoryProps = {
 		},
 		Event: {
 			IsActive: () -> boolean,
+			IsOn: () -> boolean,
 			DaysLeft: () -> number,
+			Served: () -> number,
+			Claimed: () -> number,
+			IsBagFull: () -> boolean,
 		},
 		Preview: {
 			Width: () -> number,
@@ -93,6 +112,9 @@ local function story(props: StoryProps)
 			const rows: { WardrobePanel.Row } = {}
 			for index, item in CosmeticCatalog.Items do
 				const owns = controls.Player.OwnsItems() and index % 2 == 0
+				if item.RewardOfEvent and not owns then
+					continue
+				end
 				table.insert(rows, {
 					Id = item.Id,
 					Name = item.DisplayName,
@@ -116,7 +138,40 @@ local function story(props: StoryProps)
 			if not controls.Event.IsActive() then
 				return nil
 			end
-			return { Id = "SnowDay", Name = "Snow Day", DaysLeft = controls.Event.DaysLeft() }
+			return {
+				Id = "SnowDay",
+				Name = "Snow Day",
+				IsOn = controls.Event.IsOn(),
+				DaysLeft = controls.Event.DaysLeft(),
+			}
+		end,
+		Goal = function()
+			const served = controls.Event.Served()
+			const claimed = controls.Event.Claimed()
+			const chips: { EventGoalStrip.Chip } = {}
+			local block: string? = nil
+			for index, milestone in EventGoalCatalog.getMilestones("SnowDay") do
+				const state: EventGoalStrip.ChipState = if index <= claimed
+					then "Claimed"
+					elseif served >= milestone.Customers then "Ready"
+					else "Locked"
+				table.insert(chips, {
+					Customers = milestone.Customers,
+					Reward = REWARD_TEXT[index],
+					State = state,
+				})
+				if
+					state == "Ready"
+					and milestone.Reward.Kind == "Egg"
+					and controls.Event.IsBagFull()
+				then
+					block = "Your bag is full of eggs"
+				end
+			end
+			return { Name = "Snow Day", Served = served, Chips = chips, Block = block }
+		end,
+		OnClaim = function(milestone)
+			print(`Claim milestone {milestone}`)
 		end,
 		OnEventTabOpened = function(eventId)
 			print(`Opened the {eventId} tab`)
