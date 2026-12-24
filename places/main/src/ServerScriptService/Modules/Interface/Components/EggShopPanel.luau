@@ -53,7 +53,7 @@ export type Props = {
 
 const CARD_SIZE = Vector2.new(220, 344)
 const ART_HEIGHT = 102
-const SHORT_ART_HEIGHT = 66
+const SHORT_ART_HEIGHT = 50
 const CARD_SIZE_SHORT = Vector2.new(220, 248)
 -- Screens shorter than this get the short cards.
 const SHORT_WINDOW = 500
@@ -184,7 +184,7 @@ local function card(
 				return UDim2.new(1, -12, 0, pick(26, 24))
 			end,
 			Position = function()
-				return UDim2.fromOffset(6, pick(112, 74))
+				return UDim2.fromOffset(6, pick(112, 52))
 			end,
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
@@ -194,7 +194,7 @@ local function card(
 			Text = egg.Name,
 		}),
 		oddsBar(egg, UDim2.new(1, -28, 0, 10), function()
-			return UDim2.fromOffset(14, pick(144, 102))
+			return UDim2.fromOffset(14, pick(144, 80))
 		end),
 		create("TextLabel")({
 			Name = "Odds",
@@ -214,7 +214,7 @@ local function card(
 			Name = "Hatch",
 			Size = UDim2.new(1, -16, 0, 20),
 			Position = function()
-				return UDim2.fromOffset(8, pick(202, 114))
+				return UDim2.fromOffset(8, pick(202, 92))
 			end,
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
@@ -230,7 +230,7 @@ local function card(
 				return UDim2.new(1, -24, 0, pick(44, Theme.MinimumTarget))
 			end,
 			Position = function()
-				return UDim2.fromOffset(12, pick(226, 138))
+				return UDim2.fromOffset(12, pick(226, 116))
 			end,
 			IsDisabled = function()
 				return reasonFor(props, egg) ~= nil
@@ -244,7 +244,10 @@ local function card(
 		create("TextLabel")({
 			Name = "Reason",
 			Size = UDim2.new(1, -12, 0, 20),
-			Position = UDim2.new(0.5, 0, 1, -36),
+			-- On the short card it sits right under Buy, inside the window.
+			Position = function()
+				return if isShort() then UDim2.new(0.5, 0, 0, 184) else UDim2.new(0.5, 0, 1, -36)
+			end,
 			AnchorPoint = Vector2.new(0.5, 1),
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
