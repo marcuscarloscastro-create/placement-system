@@ -16,8 +16,9 @@ const source = Vide.source
 const REFERENCE_SHORT_SIDE = 1080
 const MINIMUM_SCALE = 1
 const MAXIMUM_SCALE = 3
--- TVs are read from a couch, so their UI grows a quarter more.
-const LARGE_DISPLAY_BOOST = 1.25
+-- TVs are read from a couch: console guidance asks for 26 px body text at
+-- 1080p, and the smallest authored text is 16 px.
+const LARGE_DISPLAY_BOOST = 1.625
 const PHONE_SHORT_SIDE = 600
 const FALLBACK_VIEWPORT = Vector2.new(1920, 1080)
 -- Text measured at this size shows how tall the player's setting draws text.
