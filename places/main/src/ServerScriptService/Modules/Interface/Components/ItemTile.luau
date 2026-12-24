@@ -32,6 +32,8 @@ export type Props = {
 	-- Shown in the corner on keyboard layouts, such as "1".
 	KeyHint: (() -> string?)?,
 	LayoutOrder: (number | () -> number)?,
+	-- Gives the name more of a small tile's height, so it stays readable.
+	Compact: (boolean | () -> boolean)?,
 }
 
 local function kittenIcon(color: () -> Color3): Frame
@@ -160,7 +162,12 @@ return function(props: Props): TextButton
 		create("TextLabel")({
 			Name = "ItemName",
 			ZIndex = 3,
-			Size = UDim2.new(1, -6, 0.22, 0),
+			Size = function()
+				if Vide.read(props.Compact) == true then
+					return UDim2.new(1, -2, 0.27, 0)
+				end
+				return UDim2.new(1, -6, 0.22, 0)
+			end,
 			Position = UDim2.new(0.5, 0, 1, -4),
 			AnchorPoint = Vector2.new(0.5, 1),
 			BackgroundTransparency = 1,
