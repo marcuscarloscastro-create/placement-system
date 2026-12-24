@@ -172,6 +172,7 @@ const VisitTypes =
 const cleanup = Vide.cleanup
 const create = Vide.create
 const derive = Vide.derive
+const effect = Vide.effect
 const indexes = Vide.indexes
 const mount = Vide.mount
 const show = Vide.show
@@ -878,6 +879,21 @@ local function app(): ScreenGui
 	const eventId = derive(function(): string?
 		const event = EventRules.activeEvent(now())
 		return if event then event.Id else nil
+	end)
+
+	-- The Egg Shop builds its cards when it opens, so one left open as an event
+	-- starts or ends would sell an egg the server now refuses. Closing it makes
+	-- the next open show the right cards.
+	local lastEventId = eventId()
+	effect(function()
+		const id = eventId()
+		if id == lastEventId then
+			return
+		end
+		lastEventId = id
+		if HudClientService.getOpenPanel() == "Shop" then
+			HudClientService:OpenPanel(nil)
+		end
 	end)
 
 	-- The event whose tab shows: the one that is on, then for a week after it
