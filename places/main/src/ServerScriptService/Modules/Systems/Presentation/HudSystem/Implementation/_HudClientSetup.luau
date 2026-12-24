@@ -987,7 +987,7 @@ local function app(): ScreenGui
 	-- What the sky says right now, for the weather chip.
 	const skyText = derive(function(): string
 		const time = now()
-		const weather = SkyRules.getWeather(time)
+		const weather = SkyRules.getWeather(time, eventId() ~= nil)
 		const text = `{weather.DisplayName}  {Format.clockTime(SkyRules.getClockTime(time))}`
 		if weather.CustomerMultiplier <= 1 then
 			return text
