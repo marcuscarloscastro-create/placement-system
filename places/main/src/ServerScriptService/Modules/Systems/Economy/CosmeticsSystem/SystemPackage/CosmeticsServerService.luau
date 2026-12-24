@@ -30,6 +30,20 @@ function Module:SetRobuxPrompter(prompter: (Player, productId: number) -> ())
 	robuxPrompter = prompter
 end
 
+-- Whether an item can be bought right now. Until the game says otherwise an
+-- event item can't: it is for sale only while its event is on.
+local saleGate: (item: CosmeticCatalog.Cosmetic) -> boolean = function(item)
+	return item.EventId == nil
+end
+
+--[[
+	Sets which items can be bought now. The game's event mediator provides it,
+	so cosmetics needn't know when events run.
+]]
+function Module:SetSaleGate(gate: (item: CosmeticCatalog.Cosmetic) -> boolean)
+	saleGate = gate
+end
+
 -- The cosmetic a developer product unlocks, or nil.
 function Module:FindByProductId(productId: number): CosmeticCatalog.Cosmetic?
 	if productId <= 0 then
@@ -61,8 +75,8 @@ end
 
 --[[
 	Buys a cosmetic with coins. Returns false, changing nothing, for an
-	unknown item, one that isn't sold for coins, one already owned, or too
-	few coins.
+	unknown item, one that isn't sold for coins, one that isn't on sale now,
+	one already owned, or too few coins.
 ]]
 function Module:BuyCosmetic(player: Player, itemId: unknown): boolean
 	const data = DataSharedService:GetData(player.UserId)
@@ -70,7 +84,7 @@ function Module:BuyCosmetic(player: Player, itemId: unknown): boolean
 		return false
 	end
 	const item = CosmeticCatalog.getItem(itemId)
-	if not item or not item.CoinPrice or data.OwnedCosmetics[itemId] then
+	if not item or not item.CoinPrice or data.OwnedCosmetics[itemId] or not saleGate(item) then
 		return false
 	end
 	if
@@ -95,7 +109,13 @@ function Module:RequestRobuxPurchase(player: Player, itemId: unknown): boolean
 		return false
 	end
 	const item = CosmeticCatalog.getItem(itemId)
-	if not item or not item.Robux or item.ProductId <= 0 or data.OwnedCosmetics[itemId] then
+	if
+		not item
+		or not item.Robux
+		or item.ProductId <= 0
+		or data.OwnedCosmetics[itemId]
+		or not saleGate(item)
+	then
 		return false
 	end
 	robuxPrompter(player, item.ProductId)

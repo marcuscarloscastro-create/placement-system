@@ -78,6 +78,12 @@ const EggNetwork =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggNetwork")
 const EggTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
+const EventNetwork = require(
+	"@game/ServerScriptService/Modules/Systems/Progression/EventSystem/SystemPackage/EventNetwork"
+)
+const EventRules = require(
+	"@game/ServerScriptService/Modules/Systems/Progression/EventSystem/SystemPackage/EventRules"
+)
 const FurStyle = require(
 	"@game/ServerScriptService/Modules/Systems/Presentation/RainbowSystem/SystemPackage/FurStyle"
 )
@@ -438,13 +444,18 @@ end
 
 local function buildWardrobeRows(
 	data: PlayerData?,
-	kitten: KittenTypes.Kitten?
+	kitten: KittenTypes.Kitten?,
+	activeEventId: string?
 ): { WardrobePanel.Row }
 	const rows = {}
 	if not data then
 		return rows
 	end
 	for _, item in CosmeticCatalog.Items do
+		-- An event item nobody can buy now is only listed for those who own it.
+		if item.EventId and item.EventId ~= activeEventId and not data.OwnedCosmetics[item.Id] then
+			continue
+		end
 		const isWorn = if item.Kind == "Kitten"
 			then kitten ~= nil and kitten.Cosmetics ~= nil and kitten.Cosmetics[item.Slot] == item.Id
 			else data.CafeLook[item.Slot] == item.Id
@@ -460,6 +471,7 @@ local function buildWardrobeRows(
 				else "Locked",
 			CoinPrice = item.CoinPrice,
 			Robux = item.Robux,
+			EventId = item.EventId,
 			RobuxReason = if item.Robux
 					and not MonetizationCatalog.isConfigured(item.ProductId)
 				then "Coming soon"
@@ -667,6 +679,27 @@ local function railButton(
 	})
 end
 
+-- A yellow "!" on the corner of a rail button; the mark keeps it from relying
+-- on color alone.
+local function railBadge(name: string, isVisible: () -> boolean): any
+	return create("TextLabel")({
+		Name = name,
+		Size = UDim2.fromOffset(24, 24),
+		Position = UDim2.new(1, -2, 0, 2),
+		AnchorPoint = Vector2.new(1, 0),
+		ZIndex = 2,
+		BackgroundColor3 = Theme.Coin,
+		FontFace = Theme.Font,
+		TextSize = 18,
+		TextColor3 = Theme.Ink,
+		Text = "!",
+		Visible = isVisible,
+
+		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		create("UIStroke")({ Color = Theme.CoinDark, Thickness = 2 }),
+	})
+end
+
 local function isSmallPhone(): boolean
 	return Screen.isTouchLayout() and Screen.viewport().X < SMALL_PHONE_WIDTH
 end
@@ -705,6 +738,23 @@ local function app(): ScreenGui
 			now(time)
 		end
 	end))
+
+	-- The event that is on, as its id, name and days left, so a panel only
+	-- updates when one of them changes and not every second.
+	const eventId = derive(function(): string?
+		const event = EventRules.activeEvent(now())
+		return if event then event.Id else nil
+	end)
+	const eventName = derive(function(): string
+		const event = EventRules.activeEvent(now())
+		return if event then event.DisplayName else ""
+	end)
+	const eventDaysLeft = derive(function(): number
+		const event = EventRules.activeEvent(now())
+		return if event then EventRules.daysLeft(event, now()) else 0
+	end)
+	-- Whether the player has opened the event's tab this visit.
+	const eventSeen = source(false)
 
 	const dailyStatus = derive(function(): DailyRewardRules.Status?
 		const current = data()
@@ -1257,9 +1307,22 @@ local function app(): ScreenGui
 			railButton("Visit", 6, railHeight, function()
 				HudClientService:TogglePanel("Visit")
 			end),
-			railButton("Style", 4, railHeight, function()
-				HudClientService:TogglePanel("Wardrobe")
-			end),
+			create("Frame")({
+				Name = "StyleRail",
+				Size = function()
+					return UDim2.fromOffset(110, railHeight())
+				end,
+				LayoutOrder = 4,
+				BackgroundTransparency = 1,
+
+				railButton("Style", 1, railHeight, function()
+					HudClientService:TogglePanel("Wardrobe")
+				end),
+				-- Marks an event whose tab hasn't been opened yet.
+				railBadge("NewEvent", function()
+					return eventId() ~= nil and not eventSeen()
+				end),
+			}),
 			create("Frame")({
 				Name = "DailyRail",
 				Size = function()
@@ -1271,27 +1334,11 @@ local function app(): ScreenGui
 				railButton("Daily", 1, railHeight, function()
 					HudClientService:TogglePanel("Daily")
 				end),
-				-- Marks a reward waiting to be claimed; the "!" keeps it from
-				-- relying on color alone.
-				create("TextLabel")({
-					Name = "Waiting",
-					Size = UDim2.fromOffset(24, 24),
-					Position = UDim2.new(1, -2, 0, 2),
-					AnchorPoint = Vector2.new(1, 0),
-					ZIndex = 2,
-					BackgroundColor3 = Theme.Coin,
-					FontFace = Theme.Font,
-					TextSize = 18,
-					TextColor3 = Theme.Ink,
-					Text = "!",
-					Visible = function()
-						const status = dailyStatus()
-						return status ~= nil and status.Block == nil
-					end,
-
-					create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
-					create("UIStroke")({ Color = Theme.CoinDark, Thickness = 2 }),
-				}),
+				-- Marks a reward waiting to be claimed.
+				railBadge("Waiting", function()
+					const status = dailyStatus()
+					return status ~= nil and status.Block == nil
+				end),
 			}),
 		}),
 
@@ -1543,7 +1590,21 @@ local function app(): ScreenGui
 				return WardrobePanel({
 					Rows = function()
 						const current = selected()
-						return buildWardrobeRows(data(), current and current.Kitten)
+						return buildWardrobeRows(data(), current and current.Kitten, eventId())
+					end,
+					Event = function()
+						const id = eventId()
+						return if id
+							then {
+								Id = id,
+								Name = eventName(),
+								DaysLeft = eventDaysLeft(),
+							}
+							else nil
+					end,
+					OnEventTabOpened = function(openedId)
+						eventSeen(true)
+						EventNetwork.Viewed:FireServer(openedId)
 					end,
 					Coins = function()
 						const current = data()

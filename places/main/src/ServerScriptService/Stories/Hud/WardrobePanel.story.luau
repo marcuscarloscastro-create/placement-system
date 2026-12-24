@@ -45,13 +45,22 @@ const CONTROLS = {
 		}),
 		1
 	),
+	Event = UILabs.Ordered(
+		UILabs.ControlGroup({
+			-- Adds the Snow Day tab, which lists the event items.
+			IsActive = UILabs.Ordered(true, 1),
+			-- The tab's note counts these down.
+			DaysLeft = UILabs.Ordered(UILabs.Slider(14, 0, 14, 1), 2),
+		}),
+		2
+	),
 	Preview = UILabs.Ordered(
 		UILabs.ControlGroup({
 			-- The screen in UI units; small values show the phone fit.
 			Width = UILabs.Ordered(UILabs.Slider(1920, 640, 1920, 10), 1),
 			Height = UILabs.Ordered(UILabs.Slider(1080, 360, 1080, 10), 2),
 		}),
-		2
+		3
 	),
 }
 
@@ -64,6 +73,10 @@ type StoryProps = {
 			HasRobuxProducts: () -> boolean,
 			HasUltraKitten: () -> boolean,
 			Breed: () -> string,
+		},
+		Event: {
+			IsActive: () -> boolean,
+			DaysLeft: () -> number,
 		},
 		Preview: {
 			Width: () -> number,
@@ -98,6 +111,15 @@ local function story(props: StoryProps)
 				})
 			end
 			return rows
+		end,
+		Event = function()
+			if not controls.Event.IsActive() then
+				return nil
+			end
+			return { Id = "SnowDay", Name = "Snow Day", DaysLeft = controls.Event.DaysLeft() }
+		end,
+		OnEventTabOpened = function(eventId)
+			print(`Opened the {eventId} tab`)
 		end,
 		Coins = controls.Player.Coins,
 		KittenName = function()
