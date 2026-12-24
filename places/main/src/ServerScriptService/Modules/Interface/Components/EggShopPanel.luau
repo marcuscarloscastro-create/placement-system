@@ -62,6 +62,10 @@ const CARD_SIZE_SHORT = Vector2.new(220, 248)
 const SHORT_WINDOW = 500
 const TILE_SIZE = Vector2.new(104, 134)
 const SUMMARY_HEIGHT = 178
+-- On a short screen the summary is a left column (picture, then Back) beside
+-- a right column (name, info, Buy, reason), so Buy shows without scrolling.
+const SHORT_SUMMARY_HEIGHT = 156
+const SHORT_BACK_HEIGHT = 44
 const GAP = 10
 -- How much of its rarity color an egg's backdrop takes, against white.
 const BACKDROP_TINT = 0.45
@@ -397,7 +401,15 @@ local function group(entry: OddsGroup, order: number): Frame
 end
 
 -- One egg in full: its price and odds, then every kitten it can hatch.
-local function details(props: Props, egg: EggCard, onBack: () -> ()): ScrollingFrame
+local function details(
+	props: Props,
+	egg: EggCard,
+	isShort: () -> boolean,
+	onBack: () -> ()
+): ScrollingFrame
+	local function pick(roomy: number, short: number): number
+		return if isShort() then short else roomy
+	end
 	const groups = {}
 	for index, entry in egg.Groups do
 		table.insert(groups, group(entry, index))
@@ -423,22 +435,54 @@ local function details(props: Props, egg: EggCard, onBack: () -> ()): ScrollingF
 			Padding = UDim.new(0, GAP),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
-		Button({
-			Name = "Back",
+		-- A row of its own, until the short summary takes Back into its left column.
+		create("Frame")({
+			Name = "BackRow",
 			LayoutOrder = 1,
-			Text = "< All eggs",
-			Size = UDim2.fromOffset(150, Theme.MinimumTarget),
-			OnActivate = onBack,
+			Size = UDim2.new(1, 0, 0, Theme.MinimumTarget),
+			BackgroundTransparency = 1,
+			Visible = function()
+				return not isShort()
+			end,
+
+			Button({
+				Name = "Back",
+				Text = "< All eggs",
+				Size = UDim2.fromOffset(150, Theme.MinimumTarget),
+				OnActivate = onBack,
+			}),
 		}),
 		create("Frame")({
 			Name = "Summary",
 			LayoutOrder = 2,
-			Size = UDim2.new(1, 0, 0, SUMMARY_HEIGHT),
+			Size = function()
+				return UDim2.new(1, 0, 0, pick(SUMMARY_HEIGHT, SHORT_SUMMARY_HEIGHT))
+			end,
 			BackgroundColor3 = Theme.PaperShade,
 
 			create("UICorner")({ CornerRadius = UDim.new(0, 16) }),
 			create("UIStroke")({ Color = egg.Color, Thickness = 2, Transparency = 0.2 }),
-			eggArt(props, egg, UDim2.new(0, 130, 1, -16), nil),
+			eggArt(props, egg, function()
+				return if isShort()
+					then UDim2.new(0, 130, 1, -(SHORT_BACK_HEIGHT + 20))
+					else UDim2.new(0, 130, 1, -16)
+			end, nil),
+			create("Frame")({
+				Name = "ShortBack",
+				Size = UDim2.fromOffset(130, SHORT_BACK_HEIGHT),
+				Position = UDim2.new(0, 0, 1, -8),
+				AnchorPoint = Vector2.new(0, 1),
+				BackgroundTransparency = 1,
+				Visible = isShort,
+
+				Button({
+					Name = "Back",
+					Text = "< All eggs",
+					TextSize = 20,
+					Size = UDim2.fromScale(1, 1),
+					OnActivate = onBack,
+				}),
+			}),
 			create("TextLabel")({
 				Name = "EggName",
 				Size = UDim2.new(1, -154, 0, 28),
@@ -453,7 +497,9 @@ local function details(props: Props, egg: EggCard, onBack: () -> ()): ScrollingF
 			}),
 			create("TextLabel")({
 				Name = "Info",
-				Size = UDim2.new(1, -154, 0, 62),
+				Size = function()
+					return UDim2.new(1, -154, 0, pick(62, 42))
+				end,
 				Position = UDim2.fromOffset(146, 38),
 				BackgroundTransparency = 1,
 				FontFace = Theme.BodyFont,
@@ -469,7 +515,9 @@ local function details(props: Props, egg: EggCard, onBack: () -> ()): ScrollingF
 				Text = Format.number(egg.Price),
 				Color = Theme.Green,
 				Size = UDim2.new(1, -154, 0, 44),
-				Position = UDim2.new(0, 146, 1, -28),
+				Position = function()
+					return UDim2.new(0, 146, 1, -pick(28, 30))
+				end,
 				AnchorPoint = Vector2.new(0, 1),
 				IsDisabled = function()
 					return reasonFor(props, egg) ~= nil
@@ -594,7 +642,7 @@ return function(props: Props): Frame
 				cards,
 			}),
 			indexes(pages, function(egg)
-				return details(props, egg(), function()
+				return details(props, egg(), isShort, function()
 					openTier(nil)
 				end)
 			end),
