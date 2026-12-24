@@ -175,6 +175,11 @@ const untrack = Vide.untrack
 const SHOP_TAG = "EggShop"
 const RAIL_BUTTON_WIDTH = 110
 const RAIL_GAP = 10
+-- A desktop rail is centered, which on a screen shorter than this many UI
+-- units (a TV) would put its top edge into the weather chip, whose two lines
+-- end near 114. There it starts just below the chip instead.
+const RAIL_CENTERED_MIN_HEIGHT = 760
+const RAIL_TOP_UNDER_CHIP = 124
 const SHORT_PHONE_HEIGHT = 380
 const SHORT_RAIL_BUTTON_HEIGHT = 36
 const SHORT_RAIL_GAP = 6
@@ -980,6 +985,9 @@ local function app(): ScreenGui
 			50
 		)
 	end)
+	const isRailUnderChip = derive(function(): boolean
+		return not Screen.isTouchLayout() and Screen.viewport().Y < RAIL_CENTERED_MIN_HEIGHT
+	end)
 	const bannerWidth = derive(function(): number
 		return math.min(520, Screen.viewport().X - 24)
 	end)
@@ -1385,12 +1393,17 @@ local function app(): ScreenGui
 			-- Beside the middle of the screen on a desktop; in the top corner on
 			-- a phone, clear of the jump button and thumbstick below.
 			Position = function()
-				return if Screen.isTouchLayout()
-					then UDim2.new(1, -12, 0, 64)
+				if Screen.isTouchLayout() then
+					return UDim2.new(1, -12, 0, 64)
+				end
+				return if isRailUnderChip()
+					then UDim2.new(1, -12, 0, RAIL_TOP_UNDER_CHIP)
 					else UDim2.new(1, -12, 0.45, 0)
 			end,
 			AnchorPoint = function()
-				return if Screen.isTouchLayout() then Vector2.new(1, 0) else Vector2.new(1, 0.5)
+				return if Screen.isTouchLayout() or isRailUnderChip()
+					then Vector2.new(1, 0)
+					else Vector2.new(1, 0.5)
 			end,
 			BackgroundTransparency = 1,
 
