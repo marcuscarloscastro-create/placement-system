@@ -5,7 +5,7 @@
 	agree on the hour and the weather without sending anything.
 ]]
 
-export type WeatherName = "Clear" | "Cloudy" | "Rain" | "Petals"
+export type WeatherName = "Clear" | "Cloudy" | "Rain" | "Petals" | "Snow"
 
 export type WeatherInfo = {
 	Name: WeatherName,
@@ -42,6 +42,13 @@ Module.Weathers = {
 		Weight = 1,
 		CustomerMultiplier = Module.COZY_MULTIPLIER,
 	},
+	-- Only in the rotation while snow is on, as in a winter event.
+	{
+		Name = "Snow",
+		DisplayName = "Snowy",
+		Weight = 5,
+		CustomerMultiplier = Module.COZY_MULTIPLIER,
+	},
 } :: { WeatherInfo }
 
 -- Hours at which the daylight is full, and where it starts and stops fading.
@@ -50,9 +57,17 @@ const DAY_START = 7
 const DAY_END = 17
 const SUNSET_END = 19
 
+local function isSeasonal(weather: WeatherInfo): boolean
+	return weather.Name == "Snow"
+end
+
 local totalWeight = 0
+local totalWeightWithSnow = 0
 for _, weather in Module.Weathers do
-	totalWeight += weather.Weight
+	totalWeightWithSnow += weather.Weight
+	if not isSeasonal(weather) then
+		totalWeight += weather.Weight
+	end
 end
 
 -- The hour of the day, from 0 up to 24, at the given server time.
@@ -78,10 +93,18 @@ local function scramble(slot: number): number
 	return (once * 48271) % 2147483647
 end
 
-function Module.getWeather(serverTime: number): WeatherInfo
+--[[
+	The weather at a server time. With isSnowOn, snow joins the rotation, so
+	the server and every client must pass the same value for the same time.
+]]
+function Module.getWeather(serverTime: number, isSnowOn: boolean?): WeatherInfo
 	const slot = math.floor(serverTime / Module.WEATHER_SECONDS)
-	local roll = scramble(slot) % totalWeight
+	const includesSnow = isSnowOn == true
+	local roll = scramble(slot) % (if includesSnow then totalWeightWithSnow else totalWeight)
 	for _, weather in Module.Weathers do
+		if not includesSnow and isSeasonal(weather) then
+			continue
+		end
 		if roll < weather.Weight then
 			return weather
 		end
@@ -90,8 +113,8 @@ function Module.getWeather(serverTime: number): WeatherInfo
 	return Module.Weathers[1]
 end
 
-function Module.getCustomerMultiplier(serverTime: number): number
-	return Module.getWeather(serverTime).CustomerMultiplier
+function Module.getCustomerMultiplier(serverTime: number, isSnowOn: boolean?): number
+	return Module.getWeather(serverTime, isSnowOn).CustomerMultiplier
 end
 
 return Module

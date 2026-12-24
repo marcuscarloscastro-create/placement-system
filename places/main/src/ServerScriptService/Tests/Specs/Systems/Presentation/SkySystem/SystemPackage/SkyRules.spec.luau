@@ -42,7 +42,7 @@ describe("SkyRules", function()
 		const seen: { [string]: boolean } = {}
 
 		for slot = 1, 500 do
-			seen[SkyRules.getWeather(slot * SkyRules.WEATHER_SECONDS).Name] = true
+			seen[SkyRules.getWeather(slot * SkyRules.WEATHER_SECONDS, true).Name] = true
 		end
 
 		for _, weather in SkyRules.Weathers do
@@ -62,5 +62,49 @@ describe("SkyRules", function()
 		expect(bonuses.Cloudy).toBe(1)
 		expect(bonuses.Rain).toBeCloseTo(1.1, 5)
 		expect(bonuses.Petals).toBeCloseTo(1.1, 5)
+	end)
+
+	it("leaves snow out of the weather unless snow is on", function()
+		const snowSlots: { number } = {}
+
+		for slot = 1, 500 do
+			const time = slot * SkyRules.WEATHER_SECONDS
+			if
+				SkyRules.getWeather(time).Name == "Snow"
+				or SkyRules.getWeather(time, false).Name == "Snow"
+			then
+				table.insert(snowSlots, slot)
+			end
+		end
+
+		expect(snowSlots).toEqual({})
+	end)
+
+	it("brings snow in about a third of the weather slots when snow is on", function()
+		local snowy = 0
+		const slots = 3000
+
+		for slot = 1, slots do
+			if SkyRules.getWeather(slot * SkyRules.WEATHER_SECONDS, true).Name == "Snow" then
+				snowy += 1
+			end
+		end
+
+		expect(snowy / slots).toBeGreaterThan(0.28)
+		expect(snowy / slots).toBeLessThan(0.38)
+	end)
+
+	it("counts snow as cozy weather for customers", function()
+		local snowTime = nil
+		for slot = 1, 500 do
+			const time = slot * SkyRules.WEATHER_SECONDS
+			if SkyRules.getWeather(time, true).Name == "Snow" then
+				snowTime = time
+				break
+			end
+		end
+
+		expect(snowTime).never.toBe(nil)
+		expect(SkyRules.getCustomerMultiplier(snowTime :: number, true)).toBeCloseTo(1.1, 5)
 	end)
 end)
