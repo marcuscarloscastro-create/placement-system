@@ -23,6 +23,13 @@ const CONTROLS = {
 		}),
 		1
 	),
+	Preview = UILabs.Ordered(
+		UILabs.ControlGroup({
+			-- The shorter strip a short screen gets.
+			Compact = UILabs.Ordered(false, 1),
+		}),
+		2
+	),
 }
 
 type StoryProps = {
@@ -32,6 +39,9 @@ type StoryProps = {
 			Claimed: () -> number,
 			IsBagFull: () -> boolean,
 		},
+		Preview: {
+			Compact: () -> boolean,
+		},
 	},
 	target: Frame,
 }
@@ -39,6 +49,7 @@ type StoryProps = {
 local function story(props: StoryProps)
 	const controls = props.controls
 	return EventGoalStrip({
+		Compact = controls.Preview.Compact,
 		Goal = function()
 			const served = controls.Goal.Served()
 			const claimed = controls.Goal.Claimed()

@@ -19,6 +19,9 @@ export type Props = {
 	Viewport: () -> Vector2,
 	OnClose: () -> (),
 	Content: Instance,
+	-- Something to put in the title row beside the title, such as tabs on a
+	-- short screen: an instance or a Vide source of one. It places itself.
+	HeaderContent: any?,
 }
 
 -- Room kept between a panel and the edges of the HUD, which already sits inside
@@ -100,6 +103,7 @@ return function(props: Props): Frame
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = props.Title,
 			}),
+			props.HeaderContent,
 			close,
 			body,
 		}),

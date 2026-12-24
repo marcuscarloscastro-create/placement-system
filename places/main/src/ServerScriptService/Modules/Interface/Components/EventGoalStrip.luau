@@ -38,13 +38,65 @@ export type Props = {
 	Goal: () -> Goal,
 	OnClaim: (milestone: number) -> (),
 	LayoutOrder: number?,
+	-- A shorter strip for a short screen.
+	Compact: (() -> boolean)?,
 }
 
-const HEIGHT = 176
+type Metrics = {
+	Height: number,
+	TitleY: number,
+	TitleHeight: number,
+	TitleSize: number,
+	SummaryY: number,
+	SummaryHeight: number,
+	ClaimY: number,
+	BarY: number,
+	BarHeight: number,
+	ChipsY: number,
+	ChipsHeight: number,
+	CustomersSize: number,
+	CustomersHeight: number,
+	RewardHeight: number,
+}
+
 const PADDING = 12
 const CHIP_GAP = 6
 const CLAIM_WIDTH = 140
-const BAR_HEIGHT = 16
+
+const FULL: Metrics = {
+	Height = 176,
+	TitleY = 10,
+	TitleHeight = 26,
+	TitleSize = 22,
+	SummaryY = 36,
+	SummaryHeight = 24,
+	ClaimY = 10,
+	BarY = 70,
+	BarHeight = 16,
+	ChipsY = 96,
+	ChipsHeight = 70,
+	CustomersSize = 20,
+	CustomersHeight = 24,
+	RewardHeight = 40,
+}
+
+-- Room for a chip's reward on two lines, since "Snow Crown" wraps.
+const COMPACT: Metrics = {
+	Height = 124,
+	TitleY = 6,
+	TitleHeight = 24,
+	TitleSize = 20,
+	SummaryY = 30,
+	SummaryHeight = 20,
+	ClaimY = 6,
+	BarY = 54,
+	BarHeight = 6,
+	ChipsY = 64,
+	ChipsHeight = 54,
+	CustomersSize = 18,
+	CustomersHeight = 22,
+	RewardHeight = 32,
+}
 
 -- How far along the bar is, from 0 to 1. Each milestone gets an equal share of
 -- the bar, so it lines up with the chips under it.
@@ -86,7 +138,12 @@ local function summary(goal: Goal): string
 	return "Every reward claimed. Thanks for playing!"
 end
 
-local function chipView(value: () -> Chip, count: number, order: number): Frame
+local function chipView(
+	value: () -> Chip,
+	metrics: () -> Metrics,
+	count: number,
+	order: number
+): Frame
 	return create("Frame")({
 		Name = "Chip",
 		LayoutOrder = order,
@@ -114,10 +171,14 @@ local function chipView(value: () -> Chip, count: number, order: number): Frame
 		create("TextLabel")({
 			Name = "Customers",
 			LayoutOrder = 1,
-			Size = UDim2.new(1, -8, 0, 24),
+			Size = function()
+				return UDim2.new(1, -8, 0, metrics().CustomersHeight)
+			end,
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
-			TextSize = 20,
+			TextSize = function()
+				return metrics().CustomersSize
+			end,
 			TextColor3 = Theme.Ink,
 			Text = function()
 				return Format.number(value().Customers)
@@ -126,7 +187,9 @@ local function chipView(value: () -> Chip, count: number, order: number): Frame
 		create("TextLabel")({
 			Name = "Reward",
 			LayoutOrder = 2,
-			Size = UDim2.new(1, -8, 0, 40),
+			Size = function()
+				return UDim2.new(1, -8, 0, metrics().RewardHeight)
+			end,
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
 			TextSize = 16,
@@ -148,21 +211,32 @@ return function(props: Props): Frame
 	const canClaim = derive(function(): boolean
 		return ready() ~= nil and goal().Block == nil
 	end)
+	const metrics = derive(function(): Metrics
+		return if props.Compact and props.Compact() then COMPACT else FULL
+	end)
 
 	return create("Frame")({
 		Name = "EventGoal",
 		LayoutOrder = props.LayoutOrder,
-		Size = UDim2.new(1, 0, 0, HEIGHT),
+		Size = function()
+			return UDim2.new(1, 0, 0, metrics().Height)
+		end,
 		BackgroundColor3 = Theme.PaperShade,
 
 		create("UICorner")({ CornerRadius = UDim.new(0, 16) }),
 		create("TextLabel")({
 			Name = "Title",
-			Position = UDim2.fromOffset(PADDING, 10),
-			Size = UDim2.new(1, -(PADDING * 2 + CLAIM_WIDTH + 8), 0, 26),
+			Position = function()
+				return UDim2.fromOffset(PADDING, metrics().TitleY)
+			end,
+			Size = function()
+				return UDim2.new(1, -(PADDING * 2 + CLAIM_WIDTH + 8), 0, metrics().TitleHeight)
+			end,
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
-			TextSize = 22,
+			TextSize = function()
+				return metrics().TitleSize
+			end,
 			TextColor3 = Theme.Ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -173,8 +247,12 @@ return function(props: Props): Frame
 		}),
 		create("TextLabel")({
 			Name = "Summary",
-			Position = UDim2.fromOffset(PADDING, 36),
-			Size = UDim2.new(1, -(PADDING * 2 + CLAIM_WIDTH + 8), 0, 24),
+			Position = function()
+				return UDim2.fromOffset(PADDING, metrics().SummaryY)
+			end,
+			Size = function()
+				return UDim2.new(1, -(PADDING * 2 + CLAIM_WIDTH + 8), 0, metrics().SummaryHeight)
+			end,
 			BackgroundTransparency = 1,
 			FontFace = Theme.BodyFont,
 			TextSize = 16,
@@ -190,7 +268,9 @@ return function(props: Props): Frame
 			Text = "Claim",
 			Color = Theme.Green,
 			Size = UDim2.fromOffset(CLAIM_WIDTH, Theme.MinimumTarget),
-			Position = UDim2.new(1, -PADDING, 0, 10),
+			Position = function()
+				return UDim2.new(1, -PADDING, 0, metrics().ClaimY)
+			end,
 			AnchorPoint = Vector2.new(1, 0),
 			IsDisabled = function()
 				return not canClaim()
@@ -204,8 +284,12 @@ return function(props: Props): Frame
 		}),
 		create("Frame")({
 			Name = "Bar",
-			Position = UDim2.fromOffset(PADDING, 70),
-			Size = UDim2.new(1, -PADDING * 2, 0, BAR_HEIGHT),
+			Position = function()
+				return UDim2.fromOffset(PADDING, metrics().BarY)
+			end,
+			Size = function()
+				return UDim2.new(1, -PADDING * 2, 0, metrics().BarHeight)
+			end,
 			BackgroundColor3 = Theme.Paper,
 
 			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
@@ -221,8 +305,12 @@ return function(props: Props): Frame
 		}),
 		create("Frame")({
 			Name = "Chips",
-			Position = UDim2.fromOffset(PADDING, 96),
-			Size = UDim2.new(1, -PADDING * 2, 0, 70),
+			Position = function()
+				return UDim2.fromOffset(PADDING, metrics().ChipsY)
+			end,
+			Size = function()
+				return UDim2.new(1, -PADDING * 2, 0, metrics().ChipsHeight)
+			end,
 			BackgroundTransparency = 1,
 
 			create("UIListLayout")({
@@ -233,7 +321,7 @@ return function(props: Props): Frame
 			indexes(function()
 				return goal().Chips
 			end, function(value, index)
-				return chipView(value, #goal().Chips, index)
+				return chipView(value, metrics, #goal().Chips, index)
 			end),
 		}),
 	})
