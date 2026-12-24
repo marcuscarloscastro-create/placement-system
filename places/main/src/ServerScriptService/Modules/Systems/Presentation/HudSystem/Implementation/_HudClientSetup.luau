@@ -20,6 +20,8 @@ const CoinCounter = require("@game/ServerScriptService/Modules/Interface/Compone
 const DailyRewardPanel =
 	require("@game/ServerScriptService/Modules/Interface/Components/DailyRewardPanel")
 const EggShopPanel = require("@game/ServerScriptService/Modules/Interface/Components/EggShopPanel")
+const EventGoalStrip =
+	require("@game/ServerScriptService/Modules/Interface/Components/EventGoalStrip")
 const Format = require("@game/ServerScriptService/Modules/Interface/Format")
 const HatchReveal = require("@game/ServerScriptService/Modules/Interface/Components/HatchReveal")
 const Hotbar = require("@game/ServerScriptService/Modules/Interface/Components/Hotbar")
@@ -78,6 +80,9 @@ const EggNetwork =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggNetwork")
 const EggTypes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/EggSystem/SystemPackage/EggTypes")
+const EventGoalCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Progression/EventSystem/SystemPackage/EventGoalCatalog"
+)
 const EventNetwork = require(
 	"@game/ServerScriptService/Modules/Systems/Progression/EventSystem/SystemPackage/EventNetwork"
 )
@@ -442,6 +447,88 @@ for index = 1, #KittenCatalog.Rarities do
 	})
 end
 
+local function rewardText(reward: EventGoalCatalog.Reward): string
+	if reward.Kind == "Coins" then
+		return `{Format.number(reward.Amount)} coins`
+	elseif reward.Kind == "Egg" then
+		return `{reward.Tier} egg`
+	end
+	const item = CosmeticCatalog.getItem(reward.ItemId)
+	return if item then item.DisplayName else reward.ItemId
+end
+
+local function milestoneState(
+	goal: PlayerData.EventGoal?,
+	index: number,
+	milestone: EventGoalCatalog.Milestone
+): EventGoalStrip.ChipState
+	if goal and goal.Claimed[tostring(index)] then
+		return "Claimed"
+	end
+	return if goal and goal.Served >= milestone.Customers then "Ready" else "Locked"
+end
+
+local function countEggs(data: PlayerData): number
+	local count = 0
+	for _, egg in data.Eggs do
+		if egg then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- The event's goal for the strip, or nil when the event has none.
+local function buildGoal(
+	data: PlayerData?,
+	eventId: string,
+	eventName: string
+): EventGoalStrip.Goal?
+	const milestones = EventGoalCatalog.getMilestones(eventId)
+	if not data or #milestones == 0 then
+		return nil
+	end
+	const goal = data.EventGoals[eventId]
+	const chips: { EventGoalStrip.Chip } = {}
+	local block: string? = nil
+	for index, milestone in milestones do
+		const state: EventGoalStrip.ChipState = milestoneState(goal, index, milestone)
+		table.insert(chips, {
+			Customers = milestone.Customers,
+			Reward = rewardText(milestone.Reward),
+			State = state,
+		})
+		if
+			state == "Ready"
+			and block == nil
+			and milestone.Reward.Kind == "Egg"
+			and countEggs(data) >= EggCatalog.MAX_EGGS
+		then
+			block = "Your bag is full of eggs"
+		end
+	end
+	return {
+		Name = eventName,
+		Served = if goal then goal.Served else 0,
+		Chips = chips,
+		Block = block,
+	}
+end
+
+-- Whether any milestone of the event is reached and not claimed yet.
+local function hasReadyReward(data: PlayerData?, eventId: string): boolean
+	if not data then
+		return false
+	end
+	const goal = data.EventGoals[eventId]
+	for index, milestone in EventGoalCatalog.getMilestones(eventId) do
+		if milestoneState(goal, index, milestone) == "Ready" then
+			return true
+		end
+	end
+	return false
+end
+
 local function buildWardrobeRows(
 	data: PlayerData?,
 	kitten: KittenTypes.Kitten?,
@@ -452,6 +539,10 @@ local function buildWardrobeRows(
 		return rows
 	end
 	for _, item in CosmeticCatalog.Items do
+		-- A goal reward is never sold, so it is listed once earned.
+		if item.RewardOfEvent and not data.OwnedCosmetics[item.Id] then
+			continue
+		end
 		-- An event item nobody can buy now is only listed for those who own it.
 		if item.EventId and item.EventId ~= activeEventId and not data.OwnedCosmetics[item.Id] then
 			continue
@@ -739,19 +830,38 @@ local function app(): ScreenGui
 		end
 	end))
 
-	-- The event that is on, as its id, name and days left, so a panel only
-	-- updates when one of them changes and not every second.
+	-- The id of the event that is on, so a panel only updates when it changes
+	-- and not every second.
 	const eventId = derive(function(): string?
 		const event = EventRules.activeEvent(now())
 		return if event then event.Id else nil
 	end)
-	const eventName = derive(function(): string
-		const event = EventRules.activeEvent(now())
+
+	-- The event whose tab shows: the one that is on, then for a week after it
+	-- ends one whose goal rewards can still be claimed.
+	const tabEvent = derive(function()
+		return EventRules.claimableEvent(now())
+	end)
+	const tabEventId = derive(function(): string?
+		const event = tabEvent()
+		return if event then event.Id else nil
+	end)
+	const tabEventName = derive(function(): string
+		const event = tabEvent()
 		return if event then event.DisplayName else ""
 	end)
-	const eventDaysLeft = derive(function(): number
-		const event = EventRules.activeEvent(now())
-		return if event then EventRules.daysLeft(event, now()) else 0
+	const tabEventDaysLeft = derive(function(): number
+		const event = tabEvent()
+		if not event then
+			return 0
+		end
+		return if EventRules.isActive(event, now())
+			then EventRules.daysLeft(event, now())
+			else EventRules.claimDaysLeft(event, now())
+	end)
+	const hasReadyGoalReward = derive(function(): boolean
+		const id = tabEventId()
+		return id ~= nil and hasReadyReward(data(), id)
 	end)
 	-- Whether the player has opened the event's tab this visit.
 	const eventSeen = source(false)
@@ -1320,7 +1430,7 @@ local function app(): ScreenGui
 				end),
 				-- Marks an event whose tab hasn't been opened yet.
 				railBadge("NewEvent", function()
-					return eventId() ~= nil and not eventSeen()
+					return (eventId() ~= nil and not eventSeen()) or hasReadyGoalReward()
 				end),
 			}),
 			create("Frame")({
@@ -1593,18 +1703,26 @@ local function app(): ScreenGui
 						return buildWardrobeRows(data(), current and current.Kitten, eventId())
 					end,
 					Event = function()
-						const id = eventId()
+						const id = tabEventId()
 						return if id
 							then {
 								Id = id,
-								Name = eventName(),
-								DaysLeft = eventDaysLeft(),
+								Name = tabEventName(),
+								IsOn = eventId() ~= nil,
+								DaysLeft = tabEventDaysLeft(),
 							}
 							else nil
 					end,
 					OnEventTabOpened = function(openedId)
 						eventSeen(true)
 						EventNetwork.Viewed:FireServer(openedId)
+					end,
+					Goal = function()
+						const id = tabEventId()
+						return if id then buildGoal(data(), id, tabEventName()) else nil
+					end,
+					OnClaim = function(milestone)
+						invoke(EventNetwork.Claim, milestone)
 					end,
 					Coins = function()
 						const current = data()

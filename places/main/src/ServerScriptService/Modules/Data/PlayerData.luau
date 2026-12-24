@@ -6,6 +6,11 @@ const KittenTypes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/KittenSystem/SystemPackage/KittenTypes"
 )
 
+export type EventGoal = {
+	Served: number,
+	Claimed: { [string]: boolean },
+}
+
 -- Maps are keyed by strings, never by numbers, because a DataStore saves a
 -- table with gaps in its numeric keys wrongly.
 export type PlayerData = {
@@ -35,6 +40,9 @@ export type PlayerData = {
 	-- and how many daily rewards were claimed in all.
 	LastDailyClaimDay: number,
 	DailyClaims: number,
+	-- Each event's goal, by event id: customers served while it was on, and
+	-- which milestones were claimed (by milestone number as a string).
+	EventGoals: { [string]: EventGoal? },
 	-- Unix seconds when the player last left, or 0 before their first visit.
 	LastOnline: number,
 	-- The egg and kitten ids pinned to the hotbar, in slot order. Absent until
@@ -75,6 +83,7 @@ function Module.new(): PlayerData
 		CafeLook = {},
 		LastDailyClaimDay = 0,
 		DailyClaims = 0,
+		EventGoals = {},
 		LastOnline = 0,
 		MusicMuted = false,
 		Hearts = 0,

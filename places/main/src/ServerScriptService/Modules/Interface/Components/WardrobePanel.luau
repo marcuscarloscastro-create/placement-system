@@ -11,6 +11,7 @@ const FurStyle = require(
 
 const Button = require("./Button")
 const CafePreview = require("./CafePreview")
+const EventGoalStrip = require("./EventGoalStrip")
 const Format = require("../Format")
 const FurEditor = require("./FurEditor")
 const KittenPreview = require("./KittenPreview")
@@ -48,10 +49,15 @@ export type Row = {
 	EventId: string?,
 }
 
--- An event that is on now: its items get their own tab.
+-- An event with a tab: from its start until its goal rewards can no longer be
+-- claimed. Its items are in the tab while it is on.
 export type ActiveEvent = {
 	Id: string,
 	Name: string,
+	-- Whether its items can be bought now.
+	IsOn: boolean,
+	-- Whole days until it ends, or until its rewards can no longer be claimed
+	-- once it is over.
 	DaysLeft: number,
 }
 
@@ -60,6 +66,9 @@ export type Props = {
 	Event: () -> ActiveEvent?,
 	-- The player opened the event's tab.
 	OnEventTabOpened: (eventId: string) -> (),
+	-- The event's goal, or nil when it has none.
+	Goal: () -> EventGoalStrip.Goal?,
+	OnClaim: (milestone: number) -> (),
 	Coins: () -> number,
 	-- The kitten being dressed, or nil when none is picked in the Bag.
 	KittenName: () -> string?,
@@ -292,7 +301,9 @@ return function(props: Props): Frame
 		const activeEvent = event()
 		const rows = {}
 		for _, item in props.Rows() do
-			const isEventItem = activeEvent ~= nil and item.EventId == activeEvent.Id
+			const isEventItem = activeEvent ~= nil
+				and activeEvent.IsOn
+				and item.EventId == activeEvent.Id
 			if wanted == "Event" then
 				if isEventItem then
 					table.insert(rows, item)
@@ -332,6 +343,14 @@ return function(props: Props): Frame
 	const furEditors = derive(function(): { [string]: string }
 		const kitten = props.FurKitten()
 		return if currentTab() == "Fur" and kitten then { [kitten.Id] = kitten.Name } else {}
+	end)
+
+	const hasGoal = derive(function(): boolean
+		return currentTab() == "Event" and props.Goal() ~= nil
+	end)
+	const isShopClosed = derive(function(): boolean
+		const current = event()
+		return currentTab() == "Event" and current ~= nil and not current.IsOn
 	end)
 
 	const isNarrow = derive(function(): boolean
@@ -413,9 +432,12 @@ return function(props: Props): Frame
 						if not current then
 							return ""
 						end
-						return if current.DaysLeft == 1
-							then `{current.Name} ends in 1 day. Items you buy are yours to keep.`
-							else `{current.Name} ends in {current.DaysLeft} days. Items you buy are yours to keep.`
+						const days = if current.DaysLeft == 1
+							then "1 day"
+							else `{current.DaysLeft} days`
+						return if current.IsOn
+							then `{current.Name} ends in {days}. Items you buy are yours to keep.`
+							else `{current.Name} is over. Claim your rewards within {days}.`
 					elseif currentTab() == "Cafe" then
 						return "Tap an item to see it in your cafe."
 					elseif currentTab() == "Fur" then
@@ -506,6 +528,28 @@ return function(props: Props): Frame
 						Padding = UDim.new(0, GAP),
 						SortOrder = Enum.SortOrder.LayoutOrder,
 					}),
+					show(hasGoal, function()
+						return EventGoalStrip({
+							LayoutOrder = 0,
+							Goal = function()
+								return props.Goal() :: EventGoalStrip.Goal
+							end,
+							OnClaim = props.OnClaim,
+						})
+					end),
+					show(isShopClosed, function()
+						return create("TextLabel")({
+							Name = "ShopClosed",
+							LayoutOrder = 1,
+							Size = UDim2.new(1, 0, 0, 64),
+							BackgroundTransparency = 1,
+							FontFace = Theme.BodyFont,
+							TextSize = 16,
+							TextColor3 = Theme.Ink,
+							TextWrapped = true,
+							Text = "The shop for this event is closed. Items you bought are in the Kitten and Cafe tabs.",
+						})
+					end),
 					indexes(visibleRows, function(value, key)
 						return row(props, value, key, previewedId, function(itemId)
 							previewedId(itemId)

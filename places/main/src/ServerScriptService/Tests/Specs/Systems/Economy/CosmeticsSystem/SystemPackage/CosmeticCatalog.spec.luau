@@ -13,7 +13,7 @@ const EventCatalog = require(
 )
 
 describe("CosmeticCatalog", function()
-	it("gives every item a unique id, a slot of its kind, and a way to buy it", function()
+	it("gives every item a unique id, a slot of its kind, and a way to get it", function()
 		local problems = {}
 		local seen: { [string]: boolean } = {}
 		for _, item in CosmeticCatalog.Items do
@@ -24,7 +24,7 @@ describe("CosmeticCatalog", function()
 			if not CosmeticCatalog.isSlotOf(item.Kind, item.Slot) then
 				table.insert(problems, `{item.Id} has slot {item.Slot}, which {item.Kind} has no`)
 			end
-			if not item.CoinPrice and not item.Robux then
+			if not item.CoinPrice and not item.Robux and not item.RewardOfEvent then
 				table.insert(problems, `{item.Id} can't be bought`)
 			end
 		end

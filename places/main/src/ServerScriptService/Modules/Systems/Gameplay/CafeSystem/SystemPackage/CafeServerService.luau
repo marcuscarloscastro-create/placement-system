@@ -81,6 +81,17 @@ function Module:SetCustomerBoostProvider(provider: () -> number)
 	customerBoostProvider = provider
 end
 
+local orderServedListener: (owner: Player) -> () = function(_owner) end
+
+--[[
+	Sets what happens each time a customer is served and pays in a player's
+	cafe. The game's mediators provide it, so the cafe needn't know what
+	counts served customers.
+]]
+function Module:SetOrderServedListener(listener: (owner: Player) -> ())
+	orderServedListener = listener
+end
+
 function Module.getUpgrades(data: PlayerData): Upgrades
 	return upgradeProvider(data)
 end
@@ -254,6 +265,7 @@ local function stepCafe(plotNumber: number, cafe: OpenCafe, now: number)
 		const paid = Module:DeliverOrder(cafe.Owner, delivery.KittenId, delivery.OrderPrice)
 		if paid > 0 then
 			CafeNetwork.OrderServed:FireAllClients(plotNumber, delivery.Seat, paid)
+			orderServedListener(cafe.Owner)
 		end
 	end
 
