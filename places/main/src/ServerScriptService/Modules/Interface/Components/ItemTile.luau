@@ -36,6 +36,13 @@ export type Props = {
 	Compact: (boolean | () -> boolean)?,
 }
 
+-- A name with a space wraps to two lines and shrinks to fit the tile; a single
+-- word stays on one line, since wrapping would break it mid-word. The smallest
+-- size is for a phone's 43-unit hotbar slot, which holds "Uncommon" at 8 or 9.
+-- The full name is on the action bar once the tile is selected.
+const NAME_MIN_TEXT_SIZE = 8
+const NAME_MAX_TEXT_SIZE = 18
+
 local function kittenIcon(color: () -> Color3): Frame
 	local function ear(x: number, rotation: number): Frame
 		return create("Frame")({
@@ -49,8 +56,8 @@ local function kittenIcon(color: () -> Color3): Frame
 	end
 	return create("Frame")({
 		Name = "KittenIcon",
-		Size = UDim2.fromScale(0.62, 0.62),
-		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromScale(0.44, 0.44),
+		Position = UDim2.fromScale(0.5, 0.29),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
 
@@ -73,8 +80,8 @@ end
 local function eggIcon(color: () -> Color3): Frame
 	return create("Frame")({
 		Name = "EggIcon",
-		Size = UDim2.fromScale(0.46, 0.6),
-		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromScale(0.34, 0.44),
+		Position = UDim2.fromScale(0.5, 0.29),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundColor3 = color,
 
@@ -98,6 +105,16 @@ return function(props: Props): TextButton
 			const item = props.Item()
 			return item ~= nil and item.Kind == kind and item.Model == nil
 		end
+	end
+	local function nameText(): string
+		const item = props.Item()
+		if not item then
+			return ""
+		end
+		return if item.Badge then item.Badge else item.Name
+	end
+	local function wrapsName(): boolean
+		return string.find(nameText(), " ", 1, true) ~= nil
 	end
 	local function models(): { Model }
 		const item = props.Item()
@@ -153,8 +170,8 @@ return function(props: Props): TextButton
 				Model = model,
 				FallbackColor = itemColor(),
 				GlowColor = itemColor(),
-				Size = UDim2.fromScale(0.92, 0.72),
-				Position = UDim2.fromScale(0.5, 0.42),
+				Size = UDim2.fromScale(0.92, 0.52),
+				Position = UDim2.fromScale(0.5, 0.29),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 			})
 		end),
@@ -162,26 +179,32 @@ return function(props: Props): TextButton
 		create("TextLabel")({
 			Name = "ItemName",
 			ZIndex = 3,
+			-- Room for two lines only when the name has a space to break at: a
+			-- single word in a one-line label shrinks instead of breaking mid-word.
 			Size = function()
-				if Vide.read(props.Compact) == true then
-					return UDim2.new(1, -2, 0.27, 0)
+				const compact = Vide.read(props.Compact) == true
+				if wrapsName() then
+					return UDim2.new(1, -2, if compact then 0.5 else 0.48, 0)
 				end
-				return UDim2.new(1, -6, 0.22, 0)
+				return UDim2.new(1, -2, if compact then 0.28 else 0.26, 0)
 			end,
-			Position = UDim2.new(0.5, 0, 1, -4),
+			Position = UDim2.new(0.5, 0, 1, -3),
 			AnchorPoint = Vector2.new(0.5, 1),
 			BackgroundTransparency = 1,
 			FontFace = Theme.Font,
 			TextScaled = true,
+			TextWrapped = true,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			-- A one-line name sits at the bottom, where it was.
+			TextYAlignment = Enum.TextYAlignment.Bottom,
 			TextColor3 = Color3.new(1, 1, 1),
 			TextStrokeTransparency = 0.3,
-			Text = function()
-				const item = props.Item()
-				if not item then
-					return ""
-				end
-				return if item.Badge then item.Badge else item.Name
-			end,
+			Text = nameText,
+
+			create("UITextSizeConstraint")({
+				MinTextSize = NAME_MIN_TEXT_SIZE,
+				MaxTextSize = NAME_MAX_TEXT_SIZE,
+			}),
 		}),
 		create("TextLabel")({
 			Name = "KeyHint",
