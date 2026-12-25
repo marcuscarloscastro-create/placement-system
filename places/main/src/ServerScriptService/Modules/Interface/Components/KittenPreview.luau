@@ -88,28 +88,44 @@ local function isCompact(props: Props): boolean
 	return props.Compact ~= nil and props.Compact()
 end
 
+type Framing = {
+	Position: Vector3,
+	Distance: number,
+}
+
+-- Where the camera looks and how far back it stands to fit the model whole.
+local function frameOf(model: Model): Framing
+	-- Models face -Z, with their pivot at the feet.
+	const center, size = model:GetBoundingBox()
+	const halfExtent = math.max(size.Y / 2, math.max(size.X, size.Z) / 2 / VIEW_ASPECT) * MARGIN
+	return {
+		Position = center.Position,
+		Distance = halfExtent / math.tan(math.rad(FIELD_OF_VIEW / 2)) + size.Z / 2,
+	}
+end
+
 local function stage(kitten: Kitten, props: Props, heading: () -> number): GuiObject
 	if not kitten.Model then
 		return create("Frame")({ Name = "NoModel", BackgroundTransparency = 1 })
 	end
 	const model = kitten.Model:Clone()
-	-- Models face -Z, with their pivot at the feet.
-	const center, size = model:GetBoundingBox()
-	const halfExtent = math.max(size.Y / 2, math.max(size.X, size.Z) / 2 / VIEW_ASPECT) * MARGIN
-	const distance = halfExtent / math.tan(math.rad(FIELD_OF_VIEW / 2)) + size.Z / 2
+	const framing = source(frameOf(model))
 	const camera = create("Camera")({
 		FieldOfView = FIELD_OF_VIEW,
 		CFrame = function()
-			return CFrame.new(center.Position)
+			const frame = framing()
+			return CFrame.new(frame.Position)
 				* CFrame.Angles(0, heading(), 0)
 				* PITCH
 				* CFrame.Angles(0, math.pi, 0)
-				* CFrame.new(0, 0, distance)
+				* CFrame.new(0, 0, frame.Distance)
 		end,
 	})
 
 	effect(function()
 		KittenAccessories.attach(model, props.Worn())
+		-- A tall hat or wide wings need more room than the bare kitten does.
+		framing(frameOf(model))
 	end)
 
 	-- The largest view of that shape the card allows, so the kitten isn't
