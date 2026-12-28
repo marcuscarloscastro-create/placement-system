@@ -64,6 +64,9 @@ const LIMB_SWINGS: { [string]: number } = {
 }
 const SWING_ANGLE = math.rad(35)
 const STRIDES_PER_SECOND = 1.5
+-- Seconds of cosmetic building per frame. A fully dressed kitten takes about
+-- 4 ms on a desktop, so a cafe full of them would otherwise hitch one frame.
+const DRESS_BUDGET_SECONDS = 0.003
 
 type CafeState = CafeTypes.CafeState
 type Customer = CafeTypes.Customer
@@ -105,6 +108,7 @@ local Module = {}
 
 const views: { [number]: PlotView? } = {}
 local visualsFolder: Folder? = nil
+local dressSecondsThisFrame = 0
 
 local function prepareModel(template: Model): Model
 	const model = template:Clone()
@@ -179,9 +183,15 @@ local function wearCosmetics(walker: Walker, worn: { [string]: string }?)
 	if walker.LookKey == key then
 		return
 	end
+	-- The look is left unset, so a later frame dresses this kitten.
+	if dressSecondsThisFrame >= DRESS_BUDGET_SECONDS then
+		return
+	end
 	walker.LookKey = key
+	const startedAt = os.clock()
 	KittenAccessories.clear(walker.Model)
 	KittenAccessories.attach(walker.Model, worn)
+	dressSecondsThisFrame += os.clock() - startedAt
 end
 
 -- Swings the walker's limbs for a stride at that time, or rests them for nil.
@@ -513,6 +523,7 @@ function Module:Start()
 			end
 		end
 		const now = workspace:GetServerTimeNow()
+		dressSecondsThisFrame = 0
 		for plotNumber = 1, CafeClientService.MAX_CAFES do
 			renderPlot(plotNumber, now)
 		end
