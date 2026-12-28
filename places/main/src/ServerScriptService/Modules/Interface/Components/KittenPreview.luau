@@ -57,18 +57,30 @@ const NAME_ROOM = 38
 -- Seconds after the last turn before the idle spin starts again.
 const SPIN_RESUME_SECONDS = 2.5
 
+-- With `isLow`, the button sits in a bottom corner, so on a narrow card it
+-- doesn't cover the kitten's face and glasses.
 local function turnButton(
 	text: string,
 	name: string,
 	side: number,
+	isLow: () -> boolean,
 	isVisible: () -> boolean,
 	onActivate: () -> ()
 ): TextButton
 	return create("TextButton")({
 		Name = name,
 		Size = UDim2.fromOffset(Theme.MinimumTarget, Theme.MinimumTarget),
-		Position = UDim2.new(side, if side == 0 then 6 else -6, 0.5, 0),
-		AnchorPoint = Vector2.new(side, 0.5),
+		Position = function()
+			return UDim2.new(
+				side,
+				if side == 0 then 6 else -6,
+				if isLow() then 1 else 0.5,
+				if isLow() then -6 else 0
+			)
+		end,
+		AnchorPoint = function()
+			return Vector2.new(side, if isLow() then 1 else 0.5)
+		end,
 		BackgroundColor3 = Theme.Pink,
 		BackgroundTransparency = 0.15,
 		FontFace = Theme.Font,
@@ -206,6 +218,10 @@ return function(props: Props): Frame
 		return props.Kitten() ~= nil
 	end
 
+	local function isLow(): boolean
+		return isCompact(props)
+	end
+
 	-- Keyed by kitten, so picking another kitten builds a new stage.
 	const kittens = derive(function(): { [string]: Kitten }
 		const kitten = props.Kitten()
@@ -237,10 +253,10 @@ return function(props: Props): Frame
 				end
 			end,
 		}),
-		turnButton("<", "TurnLeft", 0, hasKitten, function()
+		turnButton("<", "TurnLeft", 0, isLow, hasKitten, function()
 			turnTo(heading() - BUTTON_TURN)
 		end),
-		turnButton(">", "TurnRight", 1, hasKitten, function()
+		turnButton(">", "TurnRight", 1, isLow, hasKitten, function()
 			turnTo(heading() + BUTTON_TURN)
 		end),
 		create("TextLabel")({
