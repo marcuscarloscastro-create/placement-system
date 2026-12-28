@@ -31,6 +31,11 @@ Execution stays on the CI experience only.
 
 Without this, publishing to staging fails with a 401 or 403 after the ids are in.
 
+Also check who owns the new experiences. The seven kitten meshes were uploaded under your own
+account, and a private mesh only loads for players when the experience belongs to the same
+account (or the asset is shared with the group that owns it). Players would otherwise see
+invisible kittens. The music and kitten sounds are public Creator Store audio and are fine.
+
 ## 3. Create the Robux products
 
 Create these in the experience they will be sold in. Each experience has its own ids, so a product
