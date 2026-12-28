@@ -351,7 +351,8 @@ end
 
 --[[
 	Answers the request from this player. Accepting opens a trade for both;
-	declining tells the asker. Returns false when there is no such request.
+	declining tells the asker. Returns false when there is no such request,
+		telling an accepting player it ran out.
 ]]
 function Module:RespondToRequest(player: Player, fromUserId: unknown, accept: unknown): boolean
 	if typeof(fromUserId) ~= "number" or typeof(accept) ~= "boolean" then
@@ -359,6 +360,9 @@ function Module:RespondToRequest(player: Player, fromUserId: unknown, accept: un
 	end
 	const request = requests[player]
 	if not request or request.From.UserId ~= fromUserId then
+		if accept then
+			environment.sendNotice(player, "That trade request ran out.")
+		end
 		return false
 	end
 	const asker = request.From
@@ -489,6 +493,7 @@ function Module:StepAt(now: number)
 		if now >= request.ExpiresAt then
 			clearRequestFor(target)
 			environment.sendNotice(request.From, `{target.DisplayName} didn't answer.`)
+			environment.sendNotice(target, `{request.From.DisplayName}'s trade request ran out.`)
 		end
 	end
 end
