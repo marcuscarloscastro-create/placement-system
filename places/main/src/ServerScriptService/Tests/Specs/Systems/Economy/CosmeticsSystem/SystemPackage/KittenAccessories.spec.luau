@@ -70,6 +70,28 @@ describe("KittenAccessories", function()
 		expect(missing).toEqual({})
 	end)
 
+	it("puts every breed's eyes on its head, between the chin and the crown", function()
+		local offenders = {}
+		for _, breed in KittenCatalog.Breeds do
+			const fit = KittenFits.get(breed.Id)
+			if not fit then
+				continue
+			end
+			const eyeY, eyeX = fit.Face[1], fit.Face[2]
+			const halfWidth = (fit.Head[1] - fit.Head[2]) / 2
+			const onHead = #fit.Face == 7
+				and eyeY > fit.ChinY
+				and eyeY < fit.Crown.Y
+				and eyeX > 0.1
+				and eyeX < halfWidth
+			if not onHead then
+				table.insert(offenders, breed.Id)
+			end
+		end
+
+		expect(offenders).toEqual({})
+	end)
+
 	it("flaps worn wings after a wait and then settles them back", function()
 		const model = newKitten()
 		KittenAccessories.attach(model, { Back = "AngelWings" })
