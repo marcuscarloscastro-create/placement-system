@@ -358,6 +358,20 @@ describe("TradeServerService", function()
 		expect(notices[first]).toBe("Ben didn't answer.")
 	end)
 
+	it("tells the asked player when a request ran out, or their yes came too late", function()
+		const first = newPlayer("Ann")
+		const second = newPlayer("Ben")
+		TradeServerService:RequestTrade(first, second.UserId)
+
+		TradeServerService:StepAt(clock + TradeRules.REQUEST_SECONDS)
+		const expiryNotice = notices[second]
+		notices[second] = nil
+		TradeServerService:RespondToRequest(second, first.UserId, true)
+
+		expect(expiryNotice).toBe("Ann's trade request ran out.")
+		expect(notices[second]).toBe("That trade request ran out.")
+	end)
+
 	it("holds back a player who sends requests too fast", function()
 		const first = newPlayer("Ann")
 		const second = newPlayer("Ben")
