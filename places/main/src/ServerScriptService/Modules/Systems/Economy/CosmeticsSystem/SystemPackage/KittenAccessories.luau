@@ -3,8 +3,8 @@
 --[[
 	Draws kitten cosmetics out of shaped parts and attaches them to a kitten
 	model. Every piece is placed from the breed's measured fit (see
-	KittenFits), so a hat sits on the skull between the ears and a sweater
-	follows the torso of each breed. Models face -Z with their pivot at the
+	KittenFits), so a hat sits on the skull between the ears and a pair of
+	glasses sits on the face of each breed. Models face -Z with their pivot at the
 	feet, and the parts stay anchored, so the accessories move with the model.
 
 	Wings are the one moving piece: they rest folded and flap now and then,
@@ -110,6 +110,15 @@ local function estimateFit(head: BasePart, body: BasePart, pivot: CFrame): Fit
 			headAt.Z + head.Size.Z * 0.5,
 		},
 		ChinY = headAt.Y - head.Size.Y / 2 + 0.05,
+		Face = {
+			headAt.Y + head.Size.Y * 0.1,
+			head.Size.X * 0.14,
+			headAt.Z - head.Size.Z * 0.5,
+			headAt.Z - head.Size.Z * 0.45,
+			headAt.X + head.Size.X * 0.45,
+			headAt.Z - head.Size.Z * 0.1,
+			headAt.X,
+		},
 		Body = rows,
 	}
 end
@@ -410,6 +419,371 @@ function builders.Crown(folder, frame, item)
 	return nil
 end
 
+-- A soft stalk: overlapping ellipsoids along a path that narrows toward its end.
+local function stalk(
+	folder: Folder,
+	frame: Frame,
+	base: CFrame,
+	count: number,
+	length: number,
+	roundness: number,
+	pathAt: (number) -> Vector3,
+	widthAt: (number) -> (number, number),
+	color: Color3
+)
+	const spacing = length / count
+	for index = 0, count do
+		const t = index / count
+		const width, depth = widthAt(t)
+		const at = pathAt(t)
+		-- Each blob lies along the path, so a bend stays smooth.
+		const tangent = pathAt(math.min(t + 0.02, 1)) - pathAt(math.max(t - 0.02, 0))
+		ball(
+			folder,
+			frame,
+			Vector3.new(
+				width,
+				math.max(spacing * 3.4, math.max(width, depth) * roundness, 0.1),
+				depth
+			),
+			base * CFrame.lookAt(at, at + tangent) * CFrame.Angles(-math.pi / 2, 0, 0),
+			color
+		)
+	end
+end
+
+-- One flat triangle, drawn as two wedges. The points are in the model's space.
+local function triangle(
+	folder: Folder,
+	frame: Frame,
+	pointA: Vector3,
+	pointB: Vector3,
+	pointC: Vector3,
+	thickness: number,
+	color: Color3,
+	material: Enum.Material?
+)
+	local a, b, c = pointA, pointB, pointC
+	const lengthAB, lengthAC, lengthBC = (b - a).Magnitude, (c - a).Magnitude, (c - b).Magnitude
+	-- The wedges share the longest edge's perpendicular, so it must be BC.
+	if lengthAB > lengthAC and lengthAB > lengthBC then
+		c, a = a, c
+	elseif lengthAC > lengthBC and lengthAC > lengthAB then
+		a, b = b, a
+	end
+	const ab, ac, bc = b - a, c - a, c - b
+	const right = ac:Cross(ab).Unit
+	const up = bc:Cross(right).Unit
+	const back = bc.Unit
+	const height = math.abs(ab:Dot(up))
+	for half = 1, 2 do
+		const wedge = Instance.new("WedgePart")
+		const edge = if half == 1 then ab else ac
+		wedge.Size = Vector3.new(thickness, height, math.abs(edge:Dot(back)))
+		wedge.CFrame = frame.Pivot
+			* if half == 1
+				then CFrame.fromMatrix((a + b) / 2, right, up, back)
+				else CFrame.fromMatrix((a + c) / 2, -right, up, -back)
+		wedge.Color = color
+		wedge.Material = material or FELT
+		wedge.Anchored = true
+		wedge.CanCollide = false
+		wedge.CanQuery = false
+		wedge.CanTouch = false
+		wedge.CastShadow = false
+		wedge.Parent = folder
+	end
+end
+
+-- A flat five-point star in the XY plane of `placement`, facing -Z.
+local function star(
+	folder: Folder,
+	frame: Frame,
+	placement: CFrame,
+	radius: number,
+	thickness: number,
+	color: Color3,
+	material: Enum.Material?
+)
+	const points = {}
+	for index = 0, 9 do
+		const angle = math.pi / 2 + index * math.pi / 5
+		const reach = if index % 2 == 0 then radius else radius * 0.45
+		table.insert(
+			points,
+			placement * Vector3.new(math.cos(angle) * reach, math.sin(angle) * reach, 0)
+		)
+	end
+	const center = placement.Position
+	for index = 1, 10 do
+		triangle(
+			folder,
+			frame,
+			center,
+			points[index],
+			points[index % 10 + 1],
+			thickness,
+			color,
+			material
+		)
+	end
+end
+
+-- A flower facing -Z of `placement`: five petals round a bright heart.
+local function flower(
+	folder: Folder,
+	frame: Frame,
+	placement: CFrame,
+	size: number,
+	petal: Color3,
+	heart: Color3
+)
+	for index = 0, 4 do
+		const angle = index / 5 * math.pi * 2
+		ball(
+			folder,
+			frame,
+			Vector3.new(size * 0.55, size * 0.55, size * 0.32),
+			placement * CFrame.new(math.cos(angle) * size * 0.34, math.sin(angle) * size * 0.34, 0),
+			petal
+		)
+	end
+	ball(
+		folder,
+		frame,
+		Vector3.new(size * 0.4, size * 0.4, size * 0.3),
+		placement * CFrame.new(0, 0, -size * 0.1),
+		heart
+	)
+end
+
+function builders.ChefHat(folder, frame, item)
+	const base = hatFrame(frame, 0.06)
+	const radiusX, radiusZ = hatRadii(frame, 1.0)
+	const fold = item.Accent or WHITE
+	-- The pleated band, then a tall cloud of puffs.
+	disc(folder, frame, radiusX * 2.1, radiusZ * 2.1, 0.3, base * CFrame.new(0, 0.1, 0), fold)
+	ball(
+		folder,
+		frame,
+		Vector3.new(radiusX * 2.0, 0.5, radiusZ * 2.0),
+		base * CFrame.new(0, 0.3, 0),
+		item.Color
+	)
+	ball(
+		folder,
+		frame,
+		Vector3.new(radiusX * 2.5, 0.7, radiusZ * 2.5),
+		base * CFrame.new(0, 0.62, 0),
+		item.Color
+	)
+	for puff = 1, 6 do
+		const angle = puff / 6 * math.pi * 2
+		ball(
+			folder,
+			frame,
+			Vector3.new(radiusX * 0.95, 0.5, radiusZ * 0.95),
+			base
+				* CFrame.new(
+					math.cos(angle) * radiusX * 0.82,
+					0.84,
+					math.sin(angle) * radiusZ * 0.82
+				),
+			item.Color
+		)
+	end
+	ball(
+		folder,
+		frame,
+		Vector3.new(radiusX * 1.5, 0.6, radiusZ * 1.5),
+		base * CFrame.new(0, 0.98, 0),
+		shade(item.Color, 0.04)
+	)
+	return nil
+end
+
+function builders.FlowerCrown(folder, frame, item)
+	const base = hatFrame(frame, 0.02)
+	const radiusX, radiusZ = hatRadii(frame, 1.1)
+	const petals = { item.Accent or WHITE, WHITE, Color3.fromRGB(255, 226, 120) }
+	const heart = Color3.fromRGB(255, 196, 60)
+	const leaf = shade(item.Color, -0.05)
+	-- A wreath of leaves round the skull.
+	const leaves = 16
+	for index = 0, leaves - 1 do
+		const angle = index / leaves * math.pi * 2
+		const x, z = math.cos(angle) * radiusX, math.sin(angle) * radiusZ
+		ball(
+			folder,
+			frame,
+			Vector3.new(0.3, 0.13, 0.17),
+			base * CFrame.new(x, 0.04, z) * CFrame.Angles(0, -angle + math.pi / 2, 0.15),
+			if index % 2 == 0 then leaf else shade(leaf, 0.12)
+		)
+	end
+	-- Blooms, one dead centre at the brow.
+	const blooms = 7
+	for index = 0, blooms - 1 do
+		const angle = -math.pi / 2 + (index / blooms) * math.pi * 2
+		const x, z = math.cos(angle) * radiusX * 1.02, math.sin(angle) * radiusZ * 1.02
+		const at = Vector3.new(x, 0.1, z)
+		const outward = Vector3.new(math.cos(angle) * 0.9, 0.55, math.sin(angle) * 0.9)
+		flower(
+			folder,
+			frame,
+			base * CFrame.lookAt(at, at + outward),
+			if index == 0 then 0.46 else 0.38,
+			petals[index % 3 + 1],
+			heart
+		)
+	end
+	return nil
+end
+
+function builders.WizardHat(folder, frame, item)
+	const base = hatFrame(frame, 0.08)
+	const radiusX, radiusZ = hatRadii(frame, 0.95)
+	const gold = item.Accent or Color3.fromRGB(255, 205, 64)
+	const height = 1.6
+	const bend = 0.85
+	local function pathAt(t: number): Vector3
+		return Vector3.new(t * 0.05, 0.1 + height * t, bend * t ^ 2.2)
+	end
+	local function widthAt(t: number): (number, number)
+		const taper = 1 - t * 0.93
+		return radiusX * 2 * taper, radiusZ * 2 * taper
+	end
+	-- The brim is long front to back, so it clears the ears at the sides.
+	disc(
+		folder,
+		frame,
+		radiusX * 3.0,
+		radiusZ * 3.4,
+		0.09,
+		base * CFrame.new(0, 0.04, 0),
+		shade(item.Color, -0.12)
+	)
+	stalk(folder, frame, base, 26, height, 0, pathAt, widthAt, item.Color)
+	disc(folder, frame, radiusX * 2.3, radiusZ * 2.4, 0.2, base * CFrame.new(0, 0.14, 0), gold)
+	ball(folder, frame, Vector3.one * 0.14, base * CFrame.new(pathAt(1)), gold)
+	-- Gold stars on the cone, lying flat on its slanted, bent surface.
+	const slant = math.atan(radiusX * 0.93 / height)
+	for _, mark in { { 0.3, -0.08, 0.2 }, { 0.5, 0.1, 0.14 }, { 0.67, -0.04, 0.1 } } do
+		const t = mark[1]
+		const taper = 1 - t * 0.93
+		const tangent = (pathAt(t + 0.02) - pathAt(t - 0.02)).Unit
+		const outward = Vector3.new(0, tangent.Z, -tangent.Y)
+		const normal = outward * math.cos(slant) + tangent * math.sin(slant)
+		const at = pathAt(t) + outward * radiusZ * taper * 0.99 + Vector3.new(mark[2], 0, 0)
+		star(folder, frame, base * CFrame.lookAt(at, at + normal), mark[3], 0.03, gold, nil)
+	end
+	return nil
+end
+
+function builders.SunHat(folder, frame, item)
+	const base = hatFrame(frame, 0.04)
+	const radiusX, radiusZ = hatRadii(frame, 1.0)
+	const ribbon = item.Accent or Color3.fromRGB(240, 110, 120)
+	const weave = shade(item.Color, -0.1)
+	-- A wide brim that dips a little in front, ringed like woven straw.
+	const brim = base * CFrame.new(0, 0.03, 0) * CFrame.Angles(0.06, 0, 0)
+	disc(folder, frame, radiusX * 3.1, radiusZ * 3.5, 0.08, brim, item.Color)
+	for _, ring in { 0.55, 0.8 } do
+		disc(
+			folder,
+			frame,
+			radiusX * 3.1 * ring,
+			radiusZ * 3.5 * ring,
+			0.088,
+			brim * CFrame.new(0, 0.002, 0),
+			if ring < 0.7 then weave else shade(item.Color, 0.05)
+		)
+	end
+	ball(
+		folder,
+		frame,
+		Vector3.new(radiusX * 2.0, 0.78, radiusZ * 2.0),
+		base * CFrame.new(0, 0.27, 0),
+		item.Color
+	)
+	disc(folder, frame, radiusX * 2.04, radiusZ * 2.04, 0.17, base * CFrame.new(0, 0.12, 0), ribbon)
+	-- A bow and a bloom on the ribbon, at the side.
+	const side = base * CFrame.new(radiusX * 1.0, 0.12, -radiusZ * 0.35)
+	for _, flip in { -1, 1 } do
+		ball(
+			folder,
+			frame,
+			Vector3.new(0.12, 0.2, 0.3),
+			side * CFrame.new(0.05, 0, flip * 0.16) * CFrame.Angles(flip * 0.45, 0, 0),
+			ribbon
+		)
+	end
+	ball(folder, frame, Vector3.new(0.14, 0.16, 0.16), side, shade(ribbon, -0.12))
+	flower(
+		folder,
+		frame,
+		base
+			* CFrame.lookAt(
+				Vector3.new(radiusX * 0.7, 0.34, -radiusZ * 0.78),
+				Vector3.new(radiusX * 1.4, 0.55, -radiusZ * 1.6)
+			),
+		0.3,
+		WHITE,
+		Color3.fromRGB(255, 196, 60)
+	)
+	return nil
+end
+
+function builders.SantaHat(folder, frame, item)
+	const base = hatFrame(frame, 0.06)
+	const radiusX, radiusZ = hatRadii(frame, 1.0)
+	const fur = item.Accent or WHITE
+	-- Straight up, then curling back over the head into a droop.
+	const rise = 0.55
+	const curl = 0.5
+	const sweep = 1.9
+	const length = rise + curl * sweep
+	local function pathAt(t: number): Vector3
+		const along = t * length
+		if along <= rise then
+			return Vector3.new(0, 0.1 + along, 0)
+		end
+		const angle = (along - rise) / curl
+		return Vector3.new(0, 0.1 + rise + curl * math.sin(angle), curl * (1 - math.cos(angle)))
+	end
+	local function widthAt(t: number): (number, number)
+		const taper = 1 - t * 0.75
+		return radiusX * 2 * taper, radiusZ * 2 * taper
+	end
+	stalk(folder, frame, base, 26, length, 0.62, pathAt, widthAt, item.Color)
+	-- The fur brim: a plush roll of puffs round the head.
+	const puffs = 14
+	for index = 0, puffs - 1 do
+		const angle = index / puffs * math.pi * 2
+		ball(
+			folder,
+			frame,
+			Vector3.new(0.3, 0.3, 0.3),
+			base
+				* CFrame.new(
+					math.cos(angle) * radiusX * 1.02,
+					0.07,
+					math.sin(angle) * radiusZ * 1.02
+				),
+			fur
+		)
+	end
+	disc(folder, frame, radiusX * 2.0, radiusZ * 2.0, 0.28, base * CFrame.new(0, 0.1, 0), fur)
+	ball(
+		folder,
+		frame,
+		Vector3.one * 0.36,
+		base * CFrame.new(pathAt(1) + Vector3.new(0, -0.08, 0.02)),
+		fur
+	)
+	return nil
+end
+
 -- A collar band and the front point under the chin, shared by neck pieces.
 local function collar(folder: Folder, frame: Frame, grow: number, height: number, color: Color3)
 	const y = neckHeight(frame)
@@ -552,86 +926,212 @@ function builders.Scarf(folder, frame, item)
 	return nil
 end
 
--- The torso section a sweater wraps: wider than the measured ellipse because
--- a torso is boxier than an ellipse and would poke through at the corners.
-local function wornSection(frame: Frame, height: number): (number, number, number, number)
-	const cx, cz, rx, rz = sectionAt(frame, height)
-	return cx, cz, rx * 1.04 + 0.04, rz * 1.04 + 0.04
+-- Where a pair of glasses sits on the face, in the model's space.
+type FaceFrame = {
+	-- Halfway between the eyes, and the middle of the head.
+	CenterX: number,
+	HeadX: number,
+	EyeY: number,
+	EyeX: number,
+	CenterZ: number,
+	LensZ: number,
+	SideX: number,
+	SideZ: number,
+	Pitch: number,
+}
+
+local function faceFrame(frame: Frame): FaceFrame
+	const fit = frame.Fit
+	const face = fit.Face
+	return {
+		CenterX = face[7],
+		HeadX = (fit.Head[1] + fit.Head[2]) / 2,
+		EyeY = face[1],
+		EyeX = face[2],
+		CenterZ = face[3],
+		LensZ = face[4],
+		SideX = face[5],
+		SideZ = face[6],
+		Pitch = fit.Tilt.X * 0.8,
+	}
 end
 
--- Ribbed rings stacked down the torso, widest at the belly.
-local function knitBody(folder: Folder, frame: Frame, item: CosmeticCatalog.Cosmetic, hem: number)
-	const accent = item.Accent or WHITE
-	const topY = neckHeight(frame)
-	const rows = frame.Fit.Body
-	const bottomY = rows[hem][1]
-	const rings = 14
-	const spacing = (topY - bottomY) / (rings - 1)
-	for ring = 0, rings - 1 do
-		const y = topY - spacing * ring
-		const cx, cz, rx, rz = wornSection(frame, y)
-		const isHem = ring >= rings - 3
-		const grow = if isHem then 0.03 else 0
+-- A lens plane for one eye: -Z faces out of the face, turned to follow the
+-- surface, which falls away from the nose toward the cheeks.
+local function lensPlane(face: FaceFrame, side: number): CFrame
+	const slope = (face.LensZ - face.CenterZ) / face.EyeX
+	return CFrame.new(face.CenterX + side * face.EyeX, face.EyeY, face.LensZ)
+		* CFrame.Angles(0, -side * math.atan(slope), 0)
+		* CFrame.Angles(face.Pitch, 0, 0)
+end
+
+type LensShape = "Round" | "Heart" | "Star"
+
+-- A flat lens of `radius` (half its width) at `placement`, facing -Z.
+local function lensShape(
+	folder: Folder,
+	frame: Frame,
+	shape: LensShape,
+	placement: CFrame,
+	radius: number,
+	thickness: number,
+	color: Color3,
+	material: Enum.Material?
+)
+	if shape == "Round" then
 		disc(
 			folder,
 			frame,
-			(rx + grow) * 2,
-			(rz + grow) * 2,
-			spacing * 2.4,
-			CFrame.new(cx, y, cz),
-			if isHem then accent else item.Color
+			radius * 2,
+			radius * 2.05,
+			thickness,
+			placement * CFrame.Angles(math.pi / 2, 0, 0),
+			color,
+			material
 		)
-	end
-	-- The turtleneck roll under the chin.
-	const cx, cz, rx, rz = wornSection(frame, topY + 0.04)
-	disc(folder, frame, rx * 2, rz * 2, 0.16, CFrame.new(cx, topY + 0.04, cz), accent)
-end
-
-function builders.Sweater(folder, frame, item)
-	const accent = item.Accent or WHITE
-	knitBody(folder, frame, item, 5)
-	-- A stripe across the chest.
-	const y = frame.Fit.Body[3][1]
-	const cx, cz, rx, rz = wornSection(frame, y)
-	disc(folder, frame, (rx + 0.02) * 2, (rz + 0.02) * 2, 0.07, CFrame.new(cx, y, cz), accent)
-	disc(
-		folder,
-		frame,
-		(rx + 0.02) * 2,
-		(rz + 0.02) * 2,
-		0.07,
-		CFrame.new(cx, y - 0.14, cz),
-		accent
-	)
-	return nil
-end
-
-function builders.SnowflakeSweater(folder, frame, item)
-	const accent = item.Accent or WHITE
-	knitBody(folder, frame, item, 5)
-	const y = (frame.Fit.Body[3][1] + frame.Fit.Body[4][1]) / 2
-	const cx, cz, _, rz = wornSection(frame, y)
-	const center = CFrame.new(cx, y, cz - rz - 0.02)
-	for arm = 0, 2 do
+	elseif shape == "Heart" then
+		-- Two round lobes over a square turned on its corner.
+		const lobe = radius * 0.586
+		for _, flip in { -1, 1 } do
+			disc(
+				folder,
+				frame,
+				lobe * 2,
+				lobe * 2,
+				thickness,
+				placement
+					* CFrame.new(flip * radius * 0.414, radius * 0.328, 0)
+					* CFrame.Angles(math.pi / 2, 0, 0),
+				color,
+				material
+			)
+		end
 		add(
 			folder,
 			frame,
 			"Block",
-			Vector3.new(0.38, 0.06, 0.04),
-			center * CFrame.Angles(0, 0, arm * math.pi / 3),
-			accent
+			Vector3.new(radius * 1.171, radius * 1.171, thickness),
+			placement * CFrame.new(0, -radius * 0.086, 0) * CFrame.Angles(0, 0, math.pi / 4),
+			color,
+			material
+		)
+	else
+		star(folder, frame, placement, radius * 1.08, thickness, color, material)
+	end
+end
+
+-- A temple arm curving round the side of the head to just behind the cheek.
+local function templeArm(
+	folder: Folder,
+	frame: Frame,
+	face: FaceFrame,
+	side: number,
+	color: Color3,
+	startX: number
+)
+	const reachX = face.SideX - face.HeadX
+	const reachZ = face.SideZ - face.CenterZ
+	const lift = 0.035
+	local function point(angle: number): Vector3
+		return Vector3.new(
+			face.HeadX + side * (reachX + lift) * math.sin(angle),
+			face.EyeY + 0.02,
+			face.SideZ - (reachZ + lift) * math.cos(angle)
 		)
 	end
-	ball(folder, frame, Vector3.new(0.1, 0.1, 0.06), center, shade(accent, -0.05))
-	for _, dot in { Vector2.new(-0.45, 0.1), Vector2.new(0.45, 0.1), Vector2.new(0, 0.34) } do
+	const startAngle = math.asin(math.clamp(startX / (reachX + lift), 0, 0.99))
+	-- Past the widest point the arm keeps curving in, into the fur by the ear.
+	const endAngle = math.pi / 2 + 0.38
+	const steps = 4
+	local previous = point(startAngle)
+	for step = 1, steps do
+		const angle = startAngle + (endAngle - startAngle) * step / steps
+		const current = point(angle)
+		const length = (current - previous).Magnitude
+		add(
+			folder,
+			frame,
+			"Block",
+			Vector3.new(0.04, 0.04, length + 0.02),
+			CFrame.lookAt((previous + current) / 2, current),
+			color,
+			Enum.Material.SmoothPlastic
+		)
+		previous = current
+	end
+end
+
+local function shades(
+	folder: Folder,
+	frame: Frame,
+	item: CosmeticCatalog.Cosmetic,
+	shape: LensShape
+)
+	const face = faceFrame(frame)
+	const radius = math.clamp(face.EyeX * 0.8, 0.19, 0.27)
+	const rimColor = item.Accent or BLACK
+	const gloss = Enum.Material.SmoothPlastic
+	for _, side in { -1, 1 } do
+		const plane = lensPlane(face, side)
+		-- The rim sits a hair behind the lens, so the lens is the proud part.
+		lensShape(
+			folder,
+			frame,
+			shape,
+			plane * CFrame.new(0, 0, 0.01),
+			radius * 1.16,
+			0.06,
+			rimColor,
+			gloss
+		)
+		lensShape(
+			folder,
+			frame,
+			shape,
+			plane * CFrame.new(0, 0, -0.02),
+			radius,
+			0.06,
+			item.Color,
+			gloss
+		)
 		ball(
 			folder,
 			frame,
-			Vector3.new(0.07, 0.07, 0.05),
-			center * CFrame.new(dot.X * 0.6, dot.Y, 0.01),
-			accent
-		)
+			Vector3.new(radius * 0.42, radius * 0.22, 0.02),
+			plane
+				* CFrame.new(-side * radius * 0.28, radius * 0.38, -0.055)
+				* CFrame.Angles(0, 0, side * 0.55),
+			WHITE,
+			gloss
+		).Transparency =
+			0.35
+		templeArm(folder, frame, face, side, rimColor, face.EyeX + radius * 1.1)
 	end
+	-- The bridge over the nose.
+	add(
+		folder,
+		frame,
+		"Block",
+		Vector3.new(face.EyeX * 0.9, 0.05, 0.05),
+		CFrame.new(face.CenterX, face.EyeY + radius * 0.2, face.CenterZ - 0.02)
+			* CFrame.Angles(face.Pitch, 0, 0),
+		rimColor,
+		gloss
+	)
+end
+
+function builders.RoundShades(folder, frame, item)
+	shades(folder, frame, item, "Round")
+	return nil
+end
+
+function builders.HeartShades(folder, frame, item)
+	shades(folder, frame, item, "Heart")
+	return nil
+end
+
+function builders.StarShades(folder, frame, item)
+	shades(folder, frame, item, "Star")
 	return nil
 end
 

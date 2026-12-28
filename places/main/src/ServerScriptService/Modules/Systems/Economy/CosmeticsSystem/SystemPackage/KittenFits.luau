@@ -4,7 +4,7 @@
 	Where a kitten's head and body really are, in the model's own space
 	(facing -Z, pivot at the feet). Measured by casting rays at each breed's
 	meshes, because a mesh's bounding box includes the ear tips and the tail
-	and sits well away from the surface a hat or sweater has to touch. Color
+	and sits well away from the surface a hat has to touch. Color
 	variants share their base breed's shape through `Aliases`.
 ]]
 
@@ -19,6 +19,11 @@ export type Fit = {
 	Head: { number },
 	-- The underside of the chin.
 	ChinY: number,
+	-- The face the eyes are on, read off the eyes themselves: eye height, half
+	-- the gap between the eyes, the front of the face at the nose bridge and
+	-- at an eye, the widest point of the head at eye height (x, then z), and
+	-- the x halfway between the eyes.
+	Face: { number },
 	-- Torso cross sections from the shoulders down: height, center x and z,
 	-- half width, half depth.
 	Body: { { number } },
@@ -33,6 +38,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.14, 0.02),
 		Head = { 0.84, -0.68, -0.88, 0.33 },
 		ChinY = 0.92,
+		Face = { 1.44, 0.30, -0.93, -0.86, 0.83, -0.40, 0.08 },
 		Body = {
 			{ 1.12, 0.09, -0.08, 0.52, 0.48 },
 			{ 0.98, 0.08, -0.16, 0.61, 0.64 },
@@ -50,6 +56,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.03, 0.02),
 		Head = { 0.93, -0.69, -0.65, 0.67 },
 		ChinY = 0.77,
+		Face = { 1.33, 0.35, -0.73, -0.67, 0.83, -0.16, 0.10 },
 		Body = {
 			{ 1.06, 0.12, -0.03, 0.22, 0.27 },
 			{ 0.92, 0.12, -0.03, 0.35, 0.38 },
@@ -67,6 +74,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.07, 0.00),
 		Head = { 0.84, -0.84, -0.78, 0.55 },
 		ChinY = 0.78,
+		Face = { 1.34, 0.38, -0.87, -0.76, 0.89, -0.28, -0.05 },
 		Body = {
 			{ 0.87, 0.00, -0.09, 0.37, 0.38 },
 			{ 0.76, 0.00, -0.08, 0.50, 0.57 },
@@ -84,6 +92,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.05, 0.07),
 		Head = { 0.93, -0.77, -0.68, 0.72 },
 		ChinY = 0.80,
+		Face = { 1.28, 0.39, -0.74, -0.70, 0.94, -0.07, 0.11 },
 		Body = {
 			{ 0.99, 0.08, 0.05, 0.29, 0.27 },
 			{ 0.87, 0.08, 0.06, 0.44, 0.45 },
@@ -101,6 +110,7 @@ Module.Fits = {
 		Tilt = Vector2.new(0.08, 0.00),
 		Head = { 0.84, -0.80, -0.79, 0.57 },
 		ChinY = 0.89,
+		Face = { 1.41, 0.35, -0.81, -0.76, 0.89, -0.25, 0.02 },
 		Body = {
 			{ 1.01, 0.01, -0.09, 0.49, 0.49 },
 			{ 0.89, 0.02, -0.03, 0.59, 0.68 },
@@ -118,6 +128,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.01, 0.00),
 		Head = { 0.75, -0.56, -0.63, 0.54 },
 		ChinY = 0.70,
+		Face = { 1.18, 0.27, -0.64, -0.59, 0.74, -0.15, 0.08 },
 		Body = {
 			{ 0.88, 0.09, -0.05, 0.22, 0.25 },
 			{ 0.77, 0.09, -0.04, 0.33, 0.35 },
@@ -135,6 +146,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.06, 0.01),
 		Head = { 0.70, -0.50, -0.65, 0.45 },
 		ChinY = 0.98,
+		Face = { 1.48, 0.26, -0.65, -0.61, 0.61, -0.16, 0.07 },
 		Body = {
 			{ 1.06, 0.09, -0.01, 0.55, 0.54 },
 			{ 0.92, 0.09, -0.01, 0.49, 0.58 },
@@ -152,6 +164,7 @@ Module.Fits = {
 		Tilt = Vector2.new(0.00, 0.00),
 		Head = { 0.93, -0.72, -0.85, 0.34 },
 		ChinY = 0.83,
+		Face = { 1.39, 0.31, -0.85, -0.76, 0.82, -0.29, 0.11 },
 		Body = {
 			{ 1.06, 0.12, -0.16, 0.47, 0.48 },
 			{ 0.93, 0.09, -0.15, 0.58, 0.54 },
@@ -169,6 +182,7 @@ Module.Fits = {
 		Tilt = Vector2.new(0.00, 0.01),
 		Head = { 0.82, -0.57, -0.75, 0.47 },
 		ChinY = 0.89,
+		Face = { 1.38, 0.31, -0.77, -0.72, 0.81, -0.26, 0.10 },
 		Body = {
 			{ 1.07, 0.11, -0.06, 0.43, 0.47 },
 			{ 0.93, 0.11, -0.09, 0.55, 0.55 },
@@ -186,6 +200,7 @@ Module.Fits = {
 		Tilt = Vector2.new(0.05, 0.03),
 		Head = { 0.84, -0.84, -0.69, 0.79 },
 		ChinY = 0.61,
+		Face = { 1.42, 0.25, -0.87, -0.79, 0.85, -0.34, -0.09 },
 		Body = {
 			{ 0.94, -0.05, 0.09, 0.47, 0.62 },
 			{ 0.82, -0.05, 0.14, 0.52, 0.68 },
@@ -203,6 +218,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.10, 0.01),
 		Head = { 0.81, -0.81, -0.88, 0.27 },
 		ChinY = 0.96,
+		Face = { 1.47, 0.26, -0.88, -0.82, 0.77, -0.29, 0.07 },
 		Body = {
 			{ 1.17, 0.00, -0.29, 0.60, 0.68 },
 			{ 1.02, 0.00, -0.29, 0.75, 0.70 },
@@ -220,6 +236,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.07, -0.01),
 		Head = { 0.57, -0.88, -0.83, 0.38 },
 		ChinY = 0.88,
+		Face = { 1.39, 0.28, -0.88, -0.77, 0.80, -0.34, -0.15 },
 		Body = {
 			{ 1.07, -0.17, -0.12, 0.66, 0.49 },
 			{ 0.94, -0.16, -0.17, 0.78, 0.63 },
@@ -237,6 +254,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.01, -0.01),
 		Head = { 0.77, -0.75, -0.81, 0.49 },
 		ChinY = 0.79,
+		Face = { 1.34, 0.32, -0.85, -0.81, 0.91, -0.29, -0.03 },
 		Body = {
 			{ 1.01, 0.01, -0.15, 0.19, 0.27 },
 			{ 0.88, 0.01, -0.15, 0.44, 0.47 },
@@ -254,6 +272,7 @@ Module.Fits = {
 		Tilt = Vector2.new(0.00, 0.00),
 		Head = { 0.76, -0.76, -0.73, 0.55 },
 		ChinY = 0.76,
+		Face = { 1.32, 0.37, -0.75, -0.74, 0.72, -0.15, -0.04 },
 		Body = {
 			{ 0.82, 0.00, -0.15, 0.48, 0.49 },
 			{ 0.72, 0.00, -0.15, 0.47, 0.50 },
@@ -271,6 +290,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.06, 0.00),
 		Head = { 0.77, -0.77, -0.64, 0.69 },
 		ChinY = 0.81,
+		Face = { 1.31, 0.36, -0.69, -0.59, 0.83, 0.05, -0.04 },
 		Body = {
 			{ 0.84, 0.00, 0.00, 0.52, 0.54 },
 			{ 0.73, -0.01, 0.00, 0.52, 0.56 },
@@ -288,6 +308,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.06, 0.01),
 		Head = { 0.84, -0.65, -0.99, 0.24 },
 		ChinY = 0.89,
+		Face = { 1.45, 0.30, -1.00, -0.94, 0.75, -0.36, 0.14 },
 		Body = {
 			{ 1.06, 0.10, -0.22, 0.41, 0.63 },
 			{ 0.92, 0.10, -0.13, 0.51, 0.67 },
@@ -305,6 +326,7 @@ Module.Fits = {
 		Tilt = Vector2.new(-0.09, 0.00),
 		Head = { 0.87, -0.79, -0.84, 0.37 },
 		ChinY = 0.87,
+		Face = { 1.36, 0.28, -0.88, -0.83, 0.87, -0.30, 0.06 },
 		Body = {
 			{ 1.09, 0.04, -0.12, 0.44, 0.49 },
 			{ 0.95, 0.05, -0.15, 0.60, 0.74 },
@@ -322,6 +344,7 @@ Module.Fits = {
 		Tilt = Vector2.new(0.00, 0.00),
 		Head = { 1.12, -0.92, -0.79, 0.56 },
 		ChinY = 0.72,
+		Face = { 1.39, 0.32, -0.79, -0.73, 0.99, -0.27, 0.13 },
 		Body = {
 			{ 0.90, 0.11, -0.11, 0.56, 0.54 },
 			{ 0.78, 0.10, -0.11, 0.65, 0.62 },

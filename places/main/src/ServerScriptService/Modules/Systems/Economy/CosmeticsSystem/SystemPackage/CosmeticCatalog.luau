@@ -16,7 +16,7 @@ export type Cosmetic = {
 	Id: string,
 	DisplayName: string,
 	Kind: Kind,
-	-- Where it goes: a kitten slot (Hat, Neck, Body, Back) or a cafe slot
+	-- Where it goes: a kitten slot (Hat, Neck, Face, Back) or a cafe slot
 	-- (Wallpaper, Floor, Lighting, Sign).
 	Slot: string,
 	-- How it is drawn; see KittenAccessories and the cafe look renderer.
@@ -44,7 +44,7 @@ const PRODUCT_IDS: { [string]: ExperienceIds.Ids } = {
 
 local Module = {}
 
-Module.KittenSlots = { "Hat", "Neck", "Body", "Back" }
+Module.KittenSlots = { "Hat", "Neck", "Face", "Back" }
 Module.CafeSlots = { "Wallpaper", "Floor", "Lighting", "Sign" }
 
 local function kitten(
@@ -111,6 +111,10 @@ const white = Color3.fromRGB(255, 250, 245)
 const ICE_BLUE = Color3.fromRGB(150, 210, 245)
 const PALE_ICE = Color3.fromRGB(205, 232, 250)
 const FROST_WHITE = Color3.fromRGB(236, 244, 252)
+const santaRed = Color3.fromRGB(206, 54, 62)
+const rose = Color3.fromRGB(255, 120, 150)
+const sky = Color3.fromRGB(120, 190, 240)
+const dark = Color3.fromRGB(46, 48, 62)
 
 Module.Items = {
 	-- Hats
@@ -118,6 +122,37 @@ Module.Items = {
 	kitten("Beanie", "Cozy Beanie", "Hat", "Beanie", Color3.fromRGB(96, 196, 190), white, 250, nil),
 	kitten("BaristaCap", "Barista Cap", "Hat", "Cap", Color3.fromRGB(120, 84, 66), white, 200, nil),
 	kitten("RoyalCrown", "Royal Crown", "Hat", "Crown", gold, Color3.fromRGB(230, 70, 90), nil, 99),
+	kitten("ChefHat", "Chef Hat", "Hat", "ChefHat", white, Color3.fromRGB(230, 226, 220), 200, nil),
+	kitten(
+		"FlowerCrown",
+		"Flower Crown",
+		"Hat",
+		"FlowerCrown",
+		Color3.fromRGB(120, 190, 110),
+		pink,
+		300,
+		nil
+	),
+	kitten(
+		"WizardHat",
+		"Wizard Hat",
+		"Hat",
+		"WizardHat",
+		Color3.fromRGB(96, 80, 190),
+		gold,
+		350,
+		nil
+	),
+	kitten(
+		"SunHat",
+		"Straw Sun Hat",
+		"Hat",
+		"SunHat",
+		Color3.fromRGB(238, 205, 140),
+		Color3.fromRGB(240, 110, 120),
+		250,
+		nil
+	),
 	-- Neck
 	kitten("RedBow", "Red Bow", "Neck", "Bow", Color3.fromRGB(230, 70, 90), nil, 100, nil),
 	kitten(
@@ -131,26 +166,17 @@ Module.Items = {
 		nil
 	),
 	kitten("Scarf", "Cozy Scarf", "Neck", "Scarf", Color3.fromRGB(255, 120, 90), white, 200, nil),
-	-- Body
-	kitten("PinkSweater", "Pink Sweater", "Body", "Sweater", pink, white, 300, nil),
+	-- Face
+	kitten("RoundShades", "Round Shades", "Face", "RoundShades", dark, sky, 150, nil),
+	kitten("HeartShades", "Heart Shades", "Face", "HeartShades", pink, rose, 200, nil),
 	kitten(
-		"MintSweater",
-		"Mint Sweater",
-		"Body",
-		"Sweater",
-		Color3.fromRGB(140, 215, 180),
-		white,
-		300,
-		nil
-	),
-	kitten(
-		"SkySweater",
-		"Sky Sweater",
-		"Body",
-		"Sweater",
-		Color3.fromRGB(130, 190, 240),
-		white,
-		300,
+		"StarShades",
+		"Star Shades",
+		"Face",
+		"StarShades",
+		gold,
+		Color3.fromRGB(40, 40, 70),
+		250,
 		nil
 	),
 	-- Back
@@ -192,18 +218,7 @@ Module.Items = {
 	-- Snow Day
 	snowDay(kitten("FrostBeanie", "Frost Beanie", "Hat", "Beanie", ICE_BLUE, white, 250, nil)),
 	snowDay(kitten("FrostyScarf", "Frosty Scarf", "Neck", "Scarf", PALE_ICE, white, 200, nil)),
-	snowDay(
-		kitten(
-			"SnowflakeSweater",
-			"Snowflake Sweater",
-			"Body",
-			"SnowflakeSweater",
-			Color3.fromRGB(120, 170, 230),
-			white,
-			300,
-			nil
-		)
-	),
+	snowDay(kitten("SantaHat", "Santa Hat", "Hat", "SantaHat", santaRed, white, 250, nil)),
 	snowDay(
 		kitten(
 			"JingleCollar",
