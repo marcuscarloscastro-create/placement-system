@@ -22,6 +22,7 @@ const DailyRewardPanel =
 const EggShopPanel = require("@game/ServerScriptService/Modules/Interface/Components/EggShopPanel")
 const EventGoalStrip =
 	require("@game/ServerScriptService/Modules/Interface/Components/EventGoalStrip")
+const Focus = require("@game/ServerScriptService/Modules/Interface/Focus")
 const Format = require("@game/ServerScriptService/Modules/Interface/Format")
 const HatchReveal = require("@game/ServerScriptService/Modules/Interface/Components/HatchReveal")
 const Hotbar = require("@game/ServerScriptService/Modules/Interface/Components/Hotbar")
@@ -1332,6 +1333,21 @@ local function app(): ScreenGui
 		show(function()
 			return tradeRequest() ~= nil
 		end, function()
+			const accept = Button({
+				Name = "Accept",
+				Text = "Accept",
+				Color = Theme.Green,
+				Size = UDim2.fromOffset(100, Theme.MinimumTarget),
+				Position = UDim2.new(1, -118, 0.5, 0),
+				AnchorPoint = Vector2.new(1, 0.5),
+				TextSize = 20,
+				OnActivate = function()
+					TradeClientService:RespondToRequest(true)
+				end,
+			})
+			-- A controller player has a few seconds to answer, so Accept starts selected.
+			Focus.select(accept)
+
 			return create("Frame")({
 				Name = "TradeRequest",
 				-- Over the rail, which it may cover for the few seconds it is up.
@@ -1360,18 +1376,7 @@ local function app(): ScreenGui
 						return if request then `{request.Name} wants to trade` else ""
 					end,
 				}),
-				Button({
-					Name = "Accept",
-					Text = "Accept",
-					Color = Theme.Green,
-					Size = UDim2.fromOffset(100, Theme.MinimumTarget),
-					Position = UDim2.new(1, -118, 0.5, 0),
-					AnchorPoint = Vector2.new(1, 0.5),
-					TextSize = 20,
-					OnActivate = function()
-						TradeClientService:RespondToRequest(true)
-					end,
-				}),
+				accept,
 				Button({
 					Name = "Decline",
 					Text = "Decline",
