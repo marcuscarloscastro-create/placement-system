@@ -1209,8 +1209,10 @@ local function app(): ScreenGui
 			ReducedMotion = GuiService.ReducedMotionEnabled,
 		}),
 
+		-- Hidden while a trade or its request is up: the banner would show through the gap
+		-- between the offers, with its Skip button under the panel.
 		show(function()
-			return tutorialHint() ~= nil
+			return tutorialHint() ~= nil and trade() == nil and tradeRequest() == nil
 		end, function()
 			return TutorialBanner({
 				Step = function()
